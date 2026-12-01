@@ -1,4 +1,4 @@
-import { createSceneMeshes } from './maillages.js';
+import { createSceneMeshes } from './maillages.js?v=26';
 import { add, blendPoint, cross, dot, mul, sub, transform, unit } from './vecteurs.js';
 
 export function createModelRenderer({
@@ -255,6 +255,7 @@ export function createModelRenderer({
     mouldedPlastic,
     terrainMeshes,
     treeHidden,
+    treeCullVolumes,
     updateTreeVisibility,
     glassMeshes,
     opaqueMeshes,
@@ -265,6 +266,8 @@ export function createModelRenderer({
     noDrawerCenter,
     windingScale,
     drawerCullVolumes,
+    shelfTapeCullVolume,
+    shelfRemoteCullVolume,
   } = createSceneMeshes({
     scene,
     raw,
@@ -274,16 +277,19 @@ export function createModelRenderer({
     garlandMaterials,
     nonCasters,
   });
-  const culledDrawers = new Set();
-  function cullDrawers() {
+  const shelfTapeDetail = new Map();
+  for (const [start, reducedStart, reducedCount] of scene.shelfTapeDetail ?? []) {
+    if ((reducedStart + reducedCount) * Uint16Array.BYTES_PER_ELEMENT <= rawIndices.byteLength)
+      shelfTapeDetail.set(start, [reducedStart, reducedCount]);
+  }
+  let useReducedShelfTape = false;
+  const culledGroups = new Set();
+  const culledTrees = treeCullVolumes.map(() => false);
+  function cullSceneMeshes() {
     const { inspecting, cassetteDemo, zoom, screenCloseup, drawerCameraTransfer, camera } = frame;
-    culledDrawers.clear();
-    if (
-      inspecting ||
-      cassetteDemo ||
-      (zoom < 1.13 && !screenCloseup && !advent.reveal && !drawerCameraTransfer)
-    )
-      return;
+    culledGroups.clear();
+    useReducedShelfTape = false;
+    if (inspecting || cassetteDemo) return;
     const { eye, forward, right, up, mag } = camera;
     const planes = [
       forward,
@@ -293,22 +299,27 @@ export function createModelRenderer({
       sub(forward, mul(up, mag[1])),
     ];
     const offsets = planes.map((plane) => dot(plane, eye));
-    for (const [day, [x, y, z], half] of drawerCullVolumes) {
-      const depth = z + drawers[day].distance;
-      if (
-        planes.some(
-          ([nx, ny, nz], index) =>
-            x * nx +
-              y * ny +
-              depth * nz -
-              offsets[index] +
-              Math.abs(nx) * half[0] +
-              Math.abs(ny) * half[1] +
-              Math.abs(nz) * half[2] <
-            0
-        )
-      )
-        culledDrawers.add(day);
+    function outsideView([[x, y, z], [hx, hy, hz]], depth = 0) {
+      return planes.some(
+        ([nx, ny, nz], index) =>
+          x * nx + y * ny + (z + depth) * nz - offsets[index] +
+            Math.abs(nx) * hx + Math.abs(ny) * hy + Math.abs(nz) * hz < 0
+      );
+    }
+    treeCullVolumes.forEach((volume, index) => {
+      culledTrees[index] = volume !== null && outsideView(volume);
+    });
+    if (outsideView(shelfTapeCullVolume)) culledGroups.add(scene.storedTape);
+    else if (frame.allowShelfDetailReduction && shelfTapeDetail.size) {
+      const [center, half] = shelfTapeCullVolume;
+      const front = dot(sub(center, eye), forward) - dot(half, forward.map(Math.abs));
+      // Au-delà d’environ un pixel par cellule, la cassette garde ses détails fins.
+      useReducedShelfTape = front * 124 > frame.pixelsPerProjectionUnit;
+    }
+    if (outsideView(shelfRemoteCullVolume, frame.remoteTravel)) culledGroups.add(scene.storedRemote);
+    if (zoom < 1.13 && !screenCloseup && !advent.reveal && !drawerCameraTransfer) return;
+    for (const [day, volume] of drawerCullVolumes) {
+      if (outsideView(volume, drawers[day].distance)) culledGroups.add(day);
     }
   }
   const defaultFinishes = [
@@ -387,13 +398,15 @@ export function createModelRenderer({
     for (const [group, material, start, count, offset, sticker, reelSide, tree] of stickers.length
       ? [...meshes, ...stickers]
       : meshes) {
-      if (treeHidden[tree]) continue;
+      if (treeHidden[tree] || culledTrees[tree]) continue;
+      const reduced = useReducedShelfTape && group === scene.storedTape && shelfTapeDetail.get(start);
+      if (reduced?.[1] === 0) continue;
       if (material === 'tape_erase_fracture' && (!eraseTabBroken || (eraseTabBreak && !eraseTabBreak.launch)))
         continue;
       const eraseTab = material === 'tape_erase_tab';
       const fallingTab = eraseTab && group === scene.tv.tape && eraseTabPose;
       if (eraseTab && eraseTabBroken && !fallingTab) continue;
-      if (!sticker && !fallingTab && (!canDraw(group) || culledDrawers.has(group))) continue;
+      if (!sticker && !fallingTab && (!canDraw(group) || culledGroups.has(group))) continue;
       const liner = material === 'sticker_art_liner';
       if (liner && sticker?.applied) continue;
       const printedSticker = material.startsWith('sticker_art_');
@@ -621,14 +634,15 @@ export function createModelRenderer({
         gl.uniform1f(u.emissive, emitted);
         lastEmission = emitted;
       }
-      drawGeometry(start, count, offset);
+      if (reduced) drawGeometry(reduced[0], reduced[1], offset);
+      else drawGeometry(start, count, offset);
     }
     if (lastWinding) gl.uniform3f(u.windingPack, 0, 0, 1);
     if (maskFoldedDecals) gl.disable(gl.STENCIL_TEST);
   }
   function prepareFrame(state) {
     frame = state;
-    cullDrawers();
+    cullSceneMeshes();
   }
 
   function resetGeometryOffset() {

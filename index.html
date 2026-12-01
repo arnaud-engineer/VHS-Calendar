@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Calendrier de l’Avent VHS - arnaud.cool</title>
     <meta
       name="description"
@@ -51,6 +51,7 @@
     <link rel="icon" href="medias/icones/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="medias/icones/icone-apple-180.png" sizes="180x180" />
     <link rel="manifest" href="calendrier.webmanifest" />
+    <link rel="preload" href="medias/scene/sommets-fixes.deflate" as="fetch" crossorigin />
     <meta name="theme-color" content="#111827" />
     <script>
       window.addEventListener(
@@ -230,17 +231,6 @@
         position: relative;
         overflow: hidden;
         isolation: isolate;
-      }
-      #enable-tilt {
-        position: absolute;
-        left: max(12px, env(safe-area-inset-left));
-        bottom: 12px;
-        z-index: 4;
-        font-size: 13px;
-      }
-      .layout.inspecting #enable-tilt,
-      .layout.examining-vhs #enable-tilt {
-        display: none;
       }
       canvas {
         display: block;
@@ -1004,7 +994,7 @@
         position: absolute;
         z-index: 2;
         left: 50%;
-        bottom: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
         transform: translateX(-50%);
         box-sizing: border-box;
         width: max-content;
@@ -1254,15 +1244,18 @@
           transition: none;
         }
       }
+      #tilt-invitation,
       #tape-repair-dialog {
         width: min(440px, calc(100% - 28px));
         padding: clamp(18px, 4vw, 32px);
         text-align: center;
         box-shadow: 0 14px 44px #08081165;
       }
+      #tilt-invitation::backdrop,
       #tape-repair-dialog::backdrop {
         background: #07091085;
       }
+      #tilt-invitation h2,
       #tape-repair-dialog h2 {
         margin: 0 0 10px;
         font:
@@ -1270,6 +1263,7 @@
           Georgia,
           serif;
       }
+      #tilt-invitation p,
       #tape-repair-dialog p {
         margin: 0 auto 22px;
         max-width: 29ch;
@@ -1277,11 +1271,33 @@
         font-size: 16px;
         line-height: 1.5;
       }
+      #tilt-invitation form,
       #tape-repair-dialog form {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 10px;
+      }
+      #tilt-invitation button {
+        min-height: 44px;
+        padding: 6px 16px;
+      }
+      #tilt-invitation #enable-tilt {
+        border-color: #23583c;
+        background: #23583c;
+        color: #fff;
+        font-weight: 700;
+      }
+      #tilt-invitation #enable-tilt:hover {
+        background: #19462e;
+      }
+      #tilt-invitation button[type="submit"] {
+        border-color: #a43838;
+        background: #fff5f3;
+        color: #952f2f;
+      }
+      #tilt-invitation button[type="submit"]:hover {
+        background: #fbe4e0;
       }
       #tape-repair-dialog button {
         min-width: 84px;
@@ -1391,8 +1407,12 @@
           transition: none;
         }
       }
+      [data-context-lost] #broadcast {
+        visibility: hidden;
+      }
       #error {
         display: none;
+        z-index: 5;
         position: absolute;
         inset: 30px;
         color: var(--red);
@@ -1413,6 +1433,7 @@
         padding: 0;
       }
       .layout {
+        --remote-safe-bottom: env(safe-area-inset-bottom, 0px);
         display: block;
         position: relative;
       }
@@ -1440,12 +1461,12 @@
         z-index: 1;
       }
       #tv-remote {
-        --remote-bottom: 52px;
+        --remote-bottom: max(52px, env(safe-area-inset-bottom));
         --remote-body-width: clamp(45px, calc((100svh - 90px) / 3.05), 164px);
         --remote-panel-width: calc(var(--remote-body-width) + 42px);
         position: absolute;
         z-index: 3;
-        right: calc(clamp(10px, 3vw, 38px) - var(--remote-edge-shift, 0px));
+        right: calc(max(clamp(10px, 3vw, 38px), env(safe-area-inset-right)) - var(--remote-edge-shift, 0px));
         bottom: var(--remote-bottom);
         width: var(--remote-panel-width);
         padding: 0;
@@ -1463,7 +1484,7 @@
         transition: transform 0.58s cubic-bezier(0.2, 0.72, 0.22, 1);
       }
       #tv-remote.tucked {
-        --remote-peek: 61px;
+        --remote-peek: calc(61px + env(safe-area-inset-bottom));
         transform: translateY(calc(100% + var(--remote-bottom) - var(--remote-peek)));
       }
       #tv-remote.tucked #remote-keys,
@@ -1546,14 +1567,14 @@
       @media (orientation: portrait) {
         .layout {
           --portrait-remote-width: clamp(76px, 18svh, 136px);
-          --portrait-remote-peek: 61px;
+          --portrait-remote-peek: calc(61px + env(safe-area-inset-bottom));
         }
         #tv-remote.tucked {
           --remote-peek: var(--portrait-remote-peek);
         }
         #tv-remote {
           --remote-body-width: var(--portrait-remote-width);
-          --remote-bottom: calc(var(--remote-body-width) * -1.1 - 8px);
+          --remote-bottom: calc(var(--remote-body-width) * -1.1 - 8px + env(safe-area-inset-bottom));
           left: 50%;
           right: auto;
           margin-left: calc(var(--remote-panel-width) / -2);
@@ -1565,7 +1586,7 @@
         }
         .layout:has(> #tv-remote:not([hidden], .tucked, .returning))
           :is(#advent-notice:not([data-sticker-placement], [data-tape-needs-sticker])) {
-          bottom: calc(var(--portrait-remote-width) * 1.95 + 16px);
+          bottom: calc(var(--portrait-remote-width) * 1.95 + 16px + var(--remote-safe-bottom));
           font-size: clamp(16px, 4.4vw, 22px);
         }
         .layout:has(> #tv-remote.tucked:not([hidden]))
@@ -1575,7 +1596,7 @@
         }
         #advent-notice:is([data-sticker-placement], [data-tape-needs-sticker]),
         #tape-insert-hint {
-          top: 12px;
+          top: max(12px, env(safe-area-inset-top));
           bottom: auto;
           font-size: clamp(16px, 4.4vw, 22px);
         }
@@ -1589,6 +1610,15 @@
         }
       }
 
+      @media (any-pointer: coarse) {
+        #remote-grip,
+        #remote-store {
+          height: 44px;
+        }
+        #tv-remote.tucked #remote-grip {
+          width: 44px;
+        }
+      }
       @media (any-pointer: coarse) and (max-width: 600px), (any-pointer: coarse) and (max-height: 500px) {
         #remote-keys button:not(.remote-direction) {
           width: 18.3%;
@@ -2031,7 +2061,6 @@
                 ><canvas id="broadcast-osd" width="320" height="240"></canvas>
               </div>
             </div>
-            <button id="enable-tilt" type="button" hidden>Activer la vue par inclinaison</button>
             <button
               id="tape-repair-wand"
               type="button"
@@ -2093,6 +2122,14 @@
             </button>
           </div>
         </section>
+        <dialog id="tilt-invitation" aria-labelledby="tilt-title">
+          <h2 id="tilt-title">Vue par inclinaison</h2>
+          <p>Tu peux incliner ton téléphone pour déplacer légèrement le point de vue.</p>
+          <form method="dialog">
+            <button id="enable-tilt" type="button" autofocus>Activer</button>
+            <button type="submit">Non merci</button>
+          </form>
+        </dialog>
         <dialog id="chalet-credits" aria-label="Crédits">
           <div class="credits-paper">
             <div class="credits-copy">
@@ -2320,6 +2357,6 @@
     <script src="television/grille.js" defer></script>
     <script src="television/cadrage-programmes.js" defer></script>
     <script src="television/videos-de-secours.js" defer></script>
-    <script type="module" src="scripts/main.js"></script>
+    <script type="module" src="scripts/main.js?v=32"></script>
   </body>
 </html>

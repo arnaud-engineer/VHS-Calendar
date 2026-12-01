@@ -33,7 +33,7 @@ export function createSky({ scene, initial, stars, project }) {
   const skyStars = Array.from(stars.querySelectorAll?.('circle') ?? [], (star) => {
     const longitude = (Number(star.getAttribute('cx')) / 1280 - 0.5) * Math.PI;
     const latitude = (1 - Number(star.getAttribute('cy')) / 650) * Math.PI * 0.49;
-    return { star, direction: starDirection(longitude, latitude), position: '' };
+    return { star, direction: starDirection(longitude, latitude) };
   });
   if (document.createElementNS) {
     let seed = 0x534b59;
@@ -49,7 +49,7 @@ export function createSky({ scene, initial, stars, project }) {
         star.setAttribute('r', (2 + random() * 1.65).toFixed(2));
         star.setAttribute('opacity', (0.43 + random() * 0.33).toFixed(2));
         stars.appendChild(star);
-        skyStars.push({ star, direction: starDirection(longitude, latitude), position: '' });
+        skyStars.push({ star, direction: starDirection(longitude, latitude) });
       }
     }
   }

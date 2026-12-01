@@ -1,5 +1,5 @@
 import { crtFill, crtWindow } from '../scene/shaders.js';
-import { clamp, cross, dot, mul, sub, unit } from '../scene/vecteurs.js';
+import { clamp, cross, dot, unit } from '../scene/vecteurs.js';
 
 export function createBroadcastOptics({
   tv,
@@ -81,48 +81,74 @@ export function createBroadcastOptics({
       })
     : [];
   let opticsKey = '',
-    opticsPixels;
-  function paintStationGlass(camera) {
-    // Only the reflection is rasterized. The video keeps its compositor layer.
-    if (!opticsContext) return;
-    const key = [...camera.eye.map((v) => v.toFixed(3)), pictureOverscan].join(',');
-    if (opticsKey === key) return;
-    opticsKey = key;
-    const width = opticsLayer.width,
-      height = opticsLayer.height;
-    opticsPixels ??= opticsContext.createImageData(width, height);
-    if (!opticsPixels?.data) return;
-    const [w, h, cy, z] = scene.tv.screen,
-      sx = pictureOverscan,
-      sy = pictureOverscan;
-    const light = 0.85;
-    for (let j = 0; j < height; j++) {
-      for (let i = 0; i < width; i++) {
-        const u = ((2 * (i + 0.5)) / width - 1) * sx,
-          v = (1 - (2 * (j + 0.5)) / height) * sy;
-        const point = [(w * u) / 2, cy + (h * v) / 2, z - 0.092 * u * u - 0.073 * v * v];
-        const normal = unit([(0.368 * u) / w, (0.292 * v) / h, 1]);
-        const eye = unit(sub(camera.eye, point));
-        const incidence = clamp(dot(normal, eye), 0, 1);
-        const ray = sub(mul(normal, 2 * incidence), eye);
-        const [window, fill] = reflectionAxes.map((card) => {
-          const dx = dot(ray, card.horizontal) / card.width,
-            dy = dot(ray, card.vertical) / card.height;
-          return Math.max(0, dot(ray, card.axis)) * Math.exp(-1.5 * (dx * dx + dy * dy));
-        });
-        const mullion = 1 - 0.24 * Math.exp(-265 * (dot(ray, reflectionAxes[0].horizontal) - 0.012) ** 2);
-        const gloss = window * mullion * 0.34 + fill * 0.09;
-        const room = 0.017 + 0.18 * (1 - incidence) ** 5;
-        const warm = gloss / (room + gloss);
-        const offset = (j * width + i) * 4;
-        opticsPixels.data[offset] = Math.round(118 + 127 * warm);
-        opticsPixels.data[offset + 1] = Math.round(145 + 88 * warm);
-        opticsPixels.data[offset + 2] = Math.round(174 + 42 * warm);
-        opticsPixels.data[offset + 3] = Math.round(255 * light * (room + gloss));
+    opticsPixels,
+    glassSurface;
+  function sampleGlass(width, height) {
+    const [w, h, cy, z] = scene.tv.screen;
+    const surface = new Float64Array(width * height * 6);
+    let sample = 0;
+    for (let y = 0; y < height; y++) {
+      const v = (1 - (2 * (y + 0.5)) / height) * pictureOverscan;
+      for (let x = 0; x < width; x++) {
+        const u = ((2 * (x + 0.5)) / width - 1) * pictureOverscan;
+        surface[sample++] = (w * u) / 2;
+        surface[sample++] = cy + (h * v) / 2;
+        surface[sample++] = z - 0.092 * u * u - 0.073 * v * v;
+        for (const component of unit([(0.368 * u) / w, (0.292 * v) / h, 1]))
+          surface[sample++] = component;
       }
     }
+    return surface;
+  }
+  function cardReflection(ray, card) {
+    const dx = dot(ray, card.horizontal) / card.width;
+    const dy = dot(ray, card.vertical) / card.height;
+    return Math.max(0, dot(ray, card.axis)) * Math.exp(-1.5 * (dx * dx + dy * dy));
+  }
+  function paintStationGlass(camera) {
+    if (!opticsContext) return;
+    const { width, height } = opticsLayer;
+    const key = [width, height, ...camera.eye.map((v) => v.toFixed(3))].join(',');
+    if (opticsKey === key) return;
+    opticsKey = key;
+    if (opticsPixels?.width !== width || opticsPixels.height !== height) {
+      opticsPixels = opticsContext.createImageData(width, height);
+      // La courbure et les normales restent fixes quand la caméra tourne.
+      glassSurface = sampleGlass(width, height);
+      opticsLayer.style.transform = `scale(${pictureOverscan},${pictureOverscan})`;
+    }
+    const [windowCard, fillCard] = reflectionAxes;
+    const [cx, cy, cz] = camera.eye;
+    const ray = [0, 0, 0];
+    const pixels = opticsPixels.data;
+    for (let sample = 0, offset = 0; sample < glassSurface.length; sample += 6, offset += 4) {
+      const ex = cx - glassSurface[sample];
+      const ey = cy - glassSurface[sample + 1];
+      const ez = cz - glassSurface[sample + 2];
+      const inverseLength = 1 / Math.hypot(ex, ey, ez);
+      const nx = glassSurface[sample + 3];
+      const ny = glassSurface[sample + 4];
+      const nz = glassSurface[sample + 5];
+      const vx = ex * inverseLength;
+      const vy = ey * inverseLength;
+      const vz = ez * inverseLength;
+      const incidence = clamp(nx * vx + ny * vy + nz * vz, 0, 1);
+      const twiceIncidence = 2 * incidence;
+      ray[0] = nx * twiceIncidence - vx;
+      ray[1] = ny * twiceIncidence - vy;
+      ray[2] = nz * twiceIncidence - vz;
+      const window = cardReflection(ray, windowCard);
+      const fill = cardReflection(ray, fillCard);
+      const mullion = 1 - 0.24 * Math.exp(-265 * (dot(ray, windowCard.horizontal) - 0.012) ** 2);
+      const gloss = window * mullion * 0.34 + fill * 0.09;
+      const room = 0.017 + 0.18 * (1 - incidence) ** 5;
+      const warm = gloss / (room + gloss);
+      pixels[offset] = Math.round(118 + 127 * warm);
+      pixels[offset + 1] = Math.round(145 + 88 * warm);
+      pixels[offset + 2] = Math.round(174 + 42 * warm);
+      pixels[offset + 3] = Math.round(255 * 0.85 * (room + gloss));
+    }
     opticsContext.putImageData(opticsPixels, 0, 0);
-    opticsLayer.style.transform = `scale(${sx},${sy})`;
   }
   return { stationPictureFilter, paintStationGlass };
 }

@@ -1,10 +1,11 @@
 'use strict';
 
 const cachePrefix = 'chalet-avent-';
-const cacheName = cachePrefix + 'v21';
+const cacheName = cachePrefix + 'v33';
 const entryPage = new URL('index.html', self.registration.scope).href;
 const legacyPage = new URL('calendrier-avent.html', self.registration.scope).href;
 const moonMusic = new URL('medias/audio/boite-a-musique-lune.mp3', self.registration.scope).href;
+const listings = new URL('television/', self.registration.scope).href;
 const shell = new Set(
   [
     'index.html',
@@ -55,7 +56,7 @@ const shell = new Set(
     'medias/scene/chalet.json',
     'medias/scene/ecusson.rgba',
     'medias/scene/indices.deflate',
-    'medias/scene/sommets.deflate',
+    'medias/scene/sommets-fixes.deflate',
     'medias/textures/vhs-face.webp',
     'medias/textures/vhs-tranche.webp',
     'scripts/calendrier/autocollants.js',
@@ -69,6 +70,7 @@ const shell = new Set(
     'scripts/scene/camera.js',
     'scripts/scene/ciel.js',
     'scripts/scene/composition.js',
+    'scripts/scene/contexte-webgl.js',
     'scripts/scene/courrier.js',
     'scripts/scene/etoiles.js',
     'scripts/scene/gestes-pointeur.js',
@@ -164,6 +166,36 @@ async function playCachedMusic(cache, request) {
   });
 }
 
+const listingsWaitMs = 450;
+
+async function liveListing(request, cacheKey, cache, cached, event) {
+  const update = fetch(request)
+    .then((response) => {
+      if (response.ok && response.type === 'basic') {
+        event.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+      }
+      return response.ok ? response : cached ?? response;
+    })
+    .catch((error) => {
+      if (cached) return cached;
+      throw error;
+    });
+  if (!cached) return update;
+  // Une connexion lente ne doit pas bloquer l’ouverture du chalet déjà installé.
+  event.waitUntil(update);
+  let timer;
+  try {
+    return await Promise.race([
+      update,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(cached), listingsWaitMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -178,24 +210,15 @@ self.addEventListener('fetch', (event) => {
   const cacheKey = url.href === self.registration.scope ? entryPage : url.href;
   if (!shell.has(cacheKey) || request.headers.has('Range')) return;
 
-  // La grille se met à jour en ligne. En cas d’échec réseau, on reprend la dernière copie enregistrée.
   event.respondWith(
     (async () => {
       const cache = await caches.open(cacheName);
-      let response;
-      try {
-        response = await fetch(request);
-      } catch (error) {
-        const cached = await cache.match(cacheKey);
-        if (cached) return cached;
-        throw error;
-      }
-      // Garder les pages installées pour le hors-ligne. Une URL avec des
-      // paramètres ou une redirection ne doit pas remplacer leur contenu.
-      if (cacheKey !== entryPage && cacheKey !== legacyPage && response.ok && response.type === 'basic') {
-        event.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
-      }
-      return response;
+      const cached = await cache.match(cacheKey);
+      // Le worker installe le chalet par version. Les données de diffusion
+      // restent actualisables en ligne, même entre deux versions du chalet.
+      if (cached && !cacheKey.startsWith(listings)) return cached;
+      if (cacheKey.startsWith(listings)) return liveListing(request, cacheKey, cache, cached, event);
+      return fetch(request);
     })()
   );
 });

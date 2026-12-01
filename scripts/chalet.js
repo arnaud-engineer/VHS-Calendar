@@ -1,5 +1,6 @@
-import { bindScenePointer } from './scene/gestes-pointeur.js';
-import { createOrbitResolution } from './scene/resolution-orbite.js';
+import { bindScenePointer } from './scene/gestes-pointeur.js?v=26';
+import { bindContextRecovery } from './scene/contexte-webgl.js';
+import { createOrbitResolution } from './scene/resolution-orbite.js?v=26';
 import { createStickerWorkspace } from './calendrier/pose-autocollants.js';
 import { createTVCommands } from './television/commandes.js';
 import { createTVSettings, tvSettingsStorageKey, twoDigits } from './television/reglages.js';
@@ -9,13 +10,13 @@ import { createCrtImage } from './television/image-crt.js';
 import { createCalendarNotices } from './calendrier/courriers.js';
 import { createHangingStars } from './scene/etoiles.js';
 import { createScenePicking } from './scene/pointage.js';
-import { createModelRenderer } from './scene/rendu-modele.js';
-import { createBroadcastProjection } from './television/projection.js';
+import { createModelRenderer } from './scene/rendu-modele.js?v=26';
+import { createBroadcastProjection } from './television/projection.js?v=26';
 import { createStickerGeometry } from './calendrier/autocollants.js';
 import { chaletMessage } from './calendrier/messages.js';
 import { adventStorageKey, createCalendarSave } from './calendrier/sauvegarde.js';
 import { cameraPose } from './scene/camera.js';
-import { createSky } from './scene/ciel.js';
+import { createSky } from './scene/ciel.js?v=26';
 import { createComposition } from './scene/composition.js';
 import { createCreditSheet } from './scene/courrier.js';
 import { createWebGLResources } from './scene/ressources-webgl.js';
@@ -40,16 +41,16 @@ import { createCrtDisplay } from './television/affichage-crt.js';
 import { createDeckDisplay } from './television/afficheur-vhs.js';
 import { createLiveBroadcast } from './television/diffusion.js';
 import { createVhsPlayback } from './television/lecture-vhs.js';
-import { createBroadcastOptics } from './television/optique-crt.js';
+import { createBroadcastOptics } from './television/optique-crt.js?v=26';
 import { paintSearchField } from './television/recherche-vhs.js';
 import { createTubeSignal } from './television/signal-crt.js';
 import { createTVAudio } from './television/son.js';
-import { createRemoteControls } from './television/telecommande.js';
+import { createRemoteControls } from './television/telecommande.js?v=32';
 
 // Les sommets contiennent trois flottants de position et quatre octets de normales et d’alignement.
 export const geometryStride = 16;
 
-export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onReady) {
+export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onReady, displayInterval) {
   const canvas = document.querySelector('#view');
   const skyMoon = document.querySelector('.sky-moon');
   const skyMoonStyle = document.querySelector('.scene-viewport').style;
@@ -133,7 +134,10 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
   let camera,
     frame = 0,
     previous = 0,
-    pictureFrame = 0;
+    pictureFrame = 0,
+    rendererPaused = false,
+    stageTickTimer = null,
+    stageTickDue = 0;
   let snowSeed = [17, 39],
     previousSnowSeed = [71, 3];
   let snowClock = 0,
@@ -154,9 +158,11 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     const phase = Math.floor(now / 250);
     if (phase === garlandPhase) return;
     garlandPhase = phase;
-    garlandStrength = garlandMaterials.map((_, index) =>
+    const next = garlandMaterials.map((_, index) =>
       Math.sin(phase * 0.44 + index * 1.9) > 0.33 ? 0.16 : 1
     );
+    if (next.every((strength, index) => strength === garlandStrength[index])) return;
+    garlandStrength = next;
     requestDraw();
   }
   function updateSnow(now, active, animated = active) {
@@ -208,8 +214,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     const unstableField = 0.052 * field + drift;
     return clamp(1 + unstableField - 0.037 * syncRoll[1], 0.91, 1.07);
   }
-  setInterval(() => {
-    const now = Date.now();
+  function tickStage(now) {
     const changing = tickTV(now);
     const crtAnimating = crtTransition && (tv.power !== 'on' || now >= crtTransition.riseAt);
     const ledAnimating =
@@ -298,7 +303,63 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     ) {
       requestDraw();
     }
-  }, 20);
+  }
+  function stageTickDelay(now) {
+    const active =
+      tv.transport === 'record' ||
+      tapeMoving() ||
+      crtTransition ||
+      tv.digits ||
+      advent.reveal ||
+      advent.placing ||
+      (!reduced.matches && now < standbyFade.start + standbyFade.duration + 40);
+    if (active) return 20;
+    const garlandDelay = 250 - (now % 250);
+    const timerDelay = tv.timer ? Math.max(20, tv.timer - now) : 250;
+    if (tv.power === 'on') {
+      // Un film déjà lancé est affiché par le lecteur. Garder les transitions
+      // et le retour à l’image en cadence normale.
+      const steadyLivePicture =
+        liveTVActive() &&
+        !scrambledBroadcast() &&
+        livePlayer.playing &&
+        !livePlayer.failed &&
+        livePlayer.programme &&
+        !livePlayer.retryAt &&
+        !broadcast.hidden &&
+        !tv.menu &&
+        tv.expires <= now &&
+        tv.transportOSDUntil <= now &&
+        tv.syncUntil <= now;
+      if (!steadyLivePicture) return 20;
+      const sleepDelay = tv.sleepUntil ? tv.sleepUntil - now : Infinity;
+      return Math.max(
+        20,
+        Math.min(
+          125,
+          garlandDelay,
+          timerDelay,
+          sleepDelay,
+          livePlayer.programme.endsAt - now,
+          livePlayer.checkAt - now
+        )
+      );
+    }
+    // Au repos, une seule horloge suffit pour les guirlandes et les minuteries.
+    return Math.max(20, Math.min(garlandDelay, timerDelay));
+  }
+  function scheduleStageTick(delay) {
+    const due = performance.now() + delay;
+    if (stageTickTimer !== null && due >= stageTickDue) return;
+    clearTimeout(stageTickTimer);
+    stageTickDue = due;
+    stageTickTimer = setTimeout(() => {
+      stageTickTimer = null;
+      const now = Date.now();
+      tickStage(now);
+      scheduleStageTick(Math.max(0, stageTickDelay(now) - (Date.now() - now)));
+    }, delay);
+  }
   let nextStickerFloat = 0;
   const drawers = Array.from({ length: 25 }, () => ({
     open: false,
@@ -324,8 +385,8 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     parallax.origin = null;
     requestDraw();
   }
-  function updateParallax(now) {
-    const eligible =
+  function parallaxVisible() {
+    return (
       !reduced.matches &&
       stageVisible &&
       !document.hidden &&
@@ -336,9 +397,12 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       !drawerCameraTransfer &&
       !screenCloseup &&
       !screenApproach &&
-      zoom <= initial.zoom;
+      zoom <= initial.zoom
+    );
+  }
+  function updateParallax(now) {
     // Keep the viewpoint steady under a captured finger or mouse during a drag.
-    const target = eligible
+    const target = parallaxVisible()
       ? drag
         ? parallax.value
         : parallax.origin
@@ -347,9 +411,10 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       : [0, 0];
     const elapsed = parallax.lastFrame === null ? 16 : clamp(now - parallax.lastFrame, 0, 40);
     const ease = reduced.matches ? 1 : 1 - Math.exp(-elapsed / 115);
+    const pixelThreshold = parallax.origin ? 0.00035 : 0.00008;
     const next = parallax.value.map((value, index) => {
       const delta = target[index] - value;
-      return Math.abs(delta) < 0.00008 ? target[index] : value + delta * ease;
+      return Math.abs(delta) < pixelThreshold ? target[index] : value + delta * ease;
     });
     parallax.value = next;
     if (next.some((value, index) => value !== target[index])) {
@@ -388,17 +453,16 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
         s = Math.sin(rotation);
       const x = roll * c - pitch * s,
         y = roll * s + pitch * c;
-      parallax.tilt = [clamp(x / 0.3, -1, 1) * 0.032, -clamp(y / 0.3, -1, 1) * 0.023];
+      const next = [clamp(x / 0.3, -1, 1) * 0.032, -clamp(y / 0.3, -1, 1) * 0.023];
+      // Les petites variations du capteur suffisent à réveiller le GPU sans déplacer la vue de façon visible.
+      if (next.every((value, index) => Math.abs(value - parallax.tilt[index]) < 0.0008)) return;
+      parallax.tilt = next;
     }
-    requestDraw();
+    if (!drag && parallaxVisible()) requestDraw();
   }
-  if (
-    typeof window !== 'undefined' &&
-    window.isSecureContext &&
-    touchParallax.matches &&
-    window.DeviceOrientationEvent
-  ) {
-    const enableTilt = document.querySelector('#enable-tilt');
+  let offerTilt = () => {};
+  if (window.isSecureContext && touchParallax.matches && window.DeviceOrientationEvent) {
+    const sensor = window.DeviceOrientationEvent;
     const orientation = window.screen.orientation;
     const listenForTilt = () => {
       window.addEventListener('deviceorientation', ({ beta, gamma }) =>
@@ -407,20 +471,39 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       orientation?.addEventListener('change', resetParallax);
       window.addEventListener('orientationchange', resetParallax);
     };
-    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-      enableTilt.hidden = reduced.matches;
-      reduced.addEventListener('change', () => {
-        if (!enableTilt.dataset.requested) enableTilt.hidden = reduced.matches;
-      });
-      enableTilt.onclick = async () => {
+    if (typeof sensor.requestPermission !== 'function') listenForTilt();
+    else {
+      const storageKey = 'chalet-inclinaison';
+      let choice;
+      try {
+        choice = localStorage.getItem(storageKey);
+      } catch {}
+      const saveChoice = (value) => {
+        choice = value;
         try {
-          if ((await window.DeviceOrientationEvent.requestPermission()) !== 'granted') return;
-          listenForTilt();
-          enableTilt.dataset.requested = 'true';
-          enableTilt.hidden = true;
+          localStorage.setItem(storageKey, value);
         } catch {}
       };
-    } else listenForTilt();
+      if (choice === 'enabled') listenForTilt();
+      const invitation = document.querySelector('#tilt-invitation');
+      offerTilt = () => {
+        if (choice || reduced.matches || sceneDemo || document.querySelector('dialog[open]')) return;
+        invitation.showModal();
+        saveChoice('seen');
+      };
+      document.querySelector('#enable-tilt').onclick = async () => {
+        invitation.close();
+        try {
+          if ((await sensor.requestPermission()) !== 'granted') return;
+          saveChoice('enabled');
+          listenForTilt();
+        } catch {}
+      };
+    }
+  }
+  function finishReady() {
+    onReady();
+    offerTilt();
   }
   document.addEventListener('visibilitychange', resetParallax);
 
@@ -1588,6 +1671,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     broadcastSurface,
     scene,
     project,
+    projectScreenOutline,
     syncStation,
     adventEnabled,
     syncLiveTV,
@@ -1601,7 +1685,6 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     vhsPlayback,
     broadcast,
     cassette,
-    canvas,
     prepareTubePicture,
     paintScrambledBroadcast,
     stationPictureFilter,
@@ -3060,10 +3143,11 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     if (day) tuckRemoteForDrawer();
     requestDraw();
   }
+  const drawerCameraDuration = 780;
   function updateDrawerCamera(now) {
     const move = drawerCameraTransfer;
     if (!move) return;
-    if (!reduced.matches && now - move.start < 780) {
+    if (!reduced.matches && now - move.start < drawerCameraDuration) {
       requestDraw();
       return;
     }
@@ -3496,10 +3580,31 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       tapeHeld,
     });
   }
-  function project(p, view = camera) {
-    const v = sub(p, view.eye);
-    const depth = dot(v, view.forward);
-    return [(dot(v, view.right) * view.mag[0]) / depth, (dot(v, view.up) * view.mag[1]) / depth, depth];
+  function project(point, view = camera) {
+    const x = point[0] - view.eye[0];
+    const y = point[1] - view.eye[1];
+    const z = point[2] - view.eye[2];
+    const depth = x * view.forward[0] + y * view.forward[1] + z * view.forward[2];
+    const horizontal = x * view.right[0] + y * view.right[1] + z * view.right[2];
+    const vertical = x * view.up[0] + y * view.up[1] + z * view.up[2];
+    return [(horizontal * view.mag[0]) / depth, (vertical * view.mag[1]) / depth, depth];
+  }
+  const screenOutlineWorld = scene.tv.screenOutline.map(([u, v]) => {
+    const [width, height, y, z] = scene.tv.screen;
+    return [(u * width) / 2, y + (v * height) / 2, z - 0.092 * u * u - 0.073 * v * v];
+  });
+  let screenOutlineView,
+    screenOutlineEye,
+    screenOutlineProjection;
+  function projectScreenOutline() {
+    // Le placement de la télécommande et la vidéo partagent le même contour.
+    // Un décalage de la caméra en mode tablette invalide ce calcul.
+    if (screenOutlineView !== camera || screenOutlineEye !== camera.eye) {
+      screenOutlineView = camera;
+      screenOutlineEye = camera.eye;
+      screenOutlineProjection = screenOutlineWorld.map((point) => project(point));
+    }
+    return screenOutlineProjection;
   }
   const { moonOccluders, roofOccluders, skyStars, skyRay, projectSky, moonShadows } = createSky({
     scene,
@@ -3523,25 +3628,23 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     const bottom = clamp(height - baseY - 34, 9, Math.max(9, height - 70));
     return [side === 1 ? right + margin : left - margin - size, size, bottom];
   }
-  function cameraWithWandClearance(view) {
+  function cameraWithWandClearance(view, width, height) {
     if (inspecting || screenCloseup || drawerCameraPose(performance.now()) || zoom > initial.zoom + 0.08)
       return view;
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
     if (wandSnowPlacement(width, height, view)) return view;
     // Leave room for the falling wand beside the roof in portrait framing.
     return makeCamera(false, width < 360 ? 1.78 : 1.54);
   }
-  function updateWandSnowPlacement() {
+  function updateWandSnowPlacement(width, height) {
     if (tapeRepairWand.hidden) return;
-    const placement = wandSnowPlacement(canvas.clientWidth, canvas.clientHeight, camera);
+    const placement = wandSnowPlacement(width, height, camera);
     if (!placement) {
       tapeRepairWand.removeAttribute('data-on-snow');
       return;
     }
-    const [left, width, bottom] = placement;
+    const [left, wandWidth, bottom] = placement;
     tapeRepairWand.style.setProperty('--wand-snow-left', left.toFixed(2) + 'px');
-    tapeRepairWand.style.setProperty('--wand-fit-width', width.toFixed(2) + 'px');
+    tapeRepairWand.style.setProperty('--wand-fit-width', wandWidth.toFixed(2) + 'px');
     tapeRepairWand.style.setProperty('--wand-snow-bottom', bottom.toFixed(2) + 'px');
     tapeRepairWand.setAttribute('data-on-snow', '');
   }
@@ -3579,22 +3682,12 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       requestDraw();
     });
   }
-  function placeSnowObject(
-    element,
-    corners,
-    width,
-    height,
-    surfaceWidth,
-    surfaceHeight,
-    { allowClipping = false } = {}
-  ) {
+  function placeSnowObject(element, corners, width, height, surfaceWidth, surfaceHeight) {
     const points = corners.map((point) => project(point));
-    // Let the scene viewport crop the signature naturally when it reaches an edge.
-    const outside = allowClipping
-      ? [0, 1].some((axis) => points.every((p) => p[axis] < -1) || points.every((p) => p[axis] > 1))
-      : camera.eye[2] <= 2.2 || points.some(([x, y]) => Math.abs(x) > 1 || Math.abs(y) > 1);
-    element.hidden = outside || points.some(([, , depth]) => depth <= 0);
-    if (element.hidden) return;
+    const offscreen = [0, 1].some((axis) => points.every((p) => p[axis] < -1) || points.every((p) => p[axis] > 1));
+    const hidden = offscreen || points.some(([, , depth]) => depth <= 0);
+    if (element.hidden !== hidden) element.hidden = hidden;
+    if (hidden) return;
     const [[x0, y0, d0], [x1, y1, d1], [x2, y2, d2]] = points.map(([x, y, d]) => [
       ((1 + x) * width) / 2,
       ((1 - y) * height) / 2,
@@ -3602,41 +3695,46 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     ]);
     const horizontal = d1 / d0,
       vertical = d2 / d0;
-    element.style.transform = `matrix3d(${(x1 * horizontal - x0) / surfaceWidth},${(y1 * horizontal - y0) / surfaceWidth},0,${(horizontal - 1) / surfaceWidth},${(x2 * vertical - x0) / surfaceHeight},${(y2 * vertical - y0) / surfaceHeight},0,${(vertical - 1) / surfaceHeight},0,0,1,0,${x0},${y0},0,1)`;
+    const projection = `matrix3d(${(x1 * horizontal - x0) / surfaceWidth},${(y1 * horizontal - y0) / surfaceWidth},0,${(horizontal - 1) / surfaceWidth},${(x2 * vertical - x0) / surfaceHeight},${(y2 * vertical - y0) / surfaceHeight},0,${(vertical - 1) / surfaceHeight},0,0,1,0,${x0},${y0},0,1)`;
+    if (snowTransforms.get(element) !== projection) {
+      snowTransforms.set(element, projection);
+      element.style.transform = projection;
+    }
   }
-  function updateSnowCredits() {
-    const { clientWidth: width, clientHeight: height } = canvas;
-    const signatureCorners =
-      width / height < 1.15
-        ? [
-            [-3.8302, 0.17, 2.2157],
-            [-2.6861, 0.17, 2.0695],
-            [-3.6239, 0.17, 3.0605],
-            [-2.4798, 0.17, 2.9143],
-          ]
-        : [
-            [-6.2503, 0.035, 0.1277],
-            [-4.8249, 0.035, -0.0407],
-            [-6.0651, 0.035, 0.9807],
-            [-4.6397, 0.035, 0.8123],
-          ];
-    const [[x, , z], [right, , far], [left, , near]] = signatureCorners;
+  const snowTransforms = new WeakMap();
+  const snowPlacements = [
+    [
+      [-3.8302, 0.17, 2.2157],
+      [-2.6861, 0.17, 2.0695],
+      [-3.6239, 0.17, 3.0605],
+      [-2.4798, 0.17, 2.9143],
+    ],
+    [
+      [-6.2503, 0.035, 0.1277],
+      [-4.8249, 0.035, -0.0407],
+      [-6.0651, 0.035, 0.9807],
+      [-4.6397, 0.035, 0.8123],
+    ],
+  ].map((corners) => {
+    const [[x, , z], [right, , far], [left, , near]] = corners;
     const a = right - x,
       b = far - z,
       c = left - x,
-      d = near - z,
-      det = a * d - b * c;
-    snowSignatureUV = [
+      d = near - z;
+    const det = a * d - b * c;
+    const uv = [
       [d, -c, c * z - d * x],
       [-b, a, b * x - a * z],
     ].map((axis) => axis.map((value) => value / det));
-    placeSnowObject(snowSignature, signatureCorners, width, height, 180, 61, { allowClipping: true });
+    return { corners, uv };
+  });
+  function updateSnowCredits(width, height) {
+    const placement = snowPlacements[width / height < 1.15 ? 0 : 1];
+    snowSignatureUV = placement.uv;
     if (inspecting || cassetteDemo) snowSignature.hidden = true;
-    if (creditSheet.animating || creditDialog.open || inspecting || cassetteDemo) {
-      creditMail.hidden = true;
-      return;
-    }
-    placeSnowObject(creditMail, creditCorners, width, height, 100, 64, { allowClipping: true });
+    else placeSnowObject(snowSignature, placement.corners, width, height, 180, 61);
+    if (creditSheet.animating || creditDialog.open || inspecting || cassetteDemo) creditMail.hidden = true;
+    else placeSnowObject(creditMail, creditCorners, width, height, 100, 64);
   }
   function findMoonPosition(width, height) {
     const front = makeCamera('front');
@@ -3699,9 +3797,10 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
   let moonStyle = '',
     skySize = '',
     skyView = '',
+    starView = '',
     moonAnchor = null;
-  function updateSky() {
-    const { clientWidth: width, clientHeight: height } = canvas;
+  function updateSky(width, height) {
+    if (inspecting || cassetteDemo) return;
     const sizeKey = width + ':' + height;
     if (sizeKey !== skySize) {
       skySize = sizeKey;
@@ -3711,31 +3810,30 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
         size: position[2],
       };
     }
-    // The sky follows camera attitude, not the position of the camera on its orbit.
-    const view = [
-      sizeKey,
-      ...camera.forward.map((n) => n.toFixed(6)),
-      ...camera.eye.map((n) => n.toFixed(6)),
-    ].join(':');
-    if (view === skyView) return;
-    skyView = view;
-    for (const entry of skyStars) {
-      const { star, direction } = entry;
-      const point = projectSky(direction, width, height, camera);
-      const visible =
-        point && point[0] > -12 && point[0] < width + 12 && point[1] > -12 && point[1] < height + 12;
-      const position = visible
-        ? [Math.round((point[0] * 12800) / width) / 10, Math.round((point[1] * 6500) / height) / 10]
-        : null;
-      const key = position?.join(',') ?? 'hidden';
-      if (key === entry.position) continue;
-      entry.position = key;
-      star.setAttribute('visibility', position ? 'visible' : 'hidden');
-      if (position) {
-        star.setAttribute('cx', position[0]);
-        star.setAttribute('cy', position[1]);
+    const attitude = [sizeKey, ...camera.forward.map((n) => n.toFixed(6))].join(':');
+    if (attitude !== starView) {
+      starView = attitude;
+      for (const entry of skyStars) {
+        const { star, direction } = entry;
+        const point = projectSky(direction, width, height, camera);
+        const visible = Boolean(
+          point && point[0] > -12 && point[0] < width + 12 && point[1] > -12 && point[1] < height + 12
+        );
+        if (visible !== entry.visible) {
+          entry.visible = visible;
+          star.setAttribute('visibility', visible ? 'visible' : 'hidden');
+        }
+        if (!visible) continue;
+        const x = Math.round((point[0] * 12800) / width) / 10;
+        const y = Math.round((point[1] * 6500) / height) / 10;
+        if (x !== entry.x) star.setAttribute('cx', (entry.x = x));
+        if (y !== entry.y) star.setAttribute('cy', (entry.y = y));
       }
     }
+    // La lune doit aussi tenir compte du déplacement de la caméra par rapport au chalet.
+    const view = [attitude, ...camera.eye.map((n) => n.toFixed(6))].join(':');
+    if (view === skyView) return;
+    skyView = view;
     const point = moonAnchor && projectSky(moonAnchor.direction, width, height, camera);
     const size = moonAnchor?.size ?? 0;
     const radius = size * 0.5;
@@ -3749,7 +3847,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
         : null;
     skyMoonAction.hidden =
       !position ||
-      moonShadows(width, height, camera, [...moonOccluders, ...roofOccluders]).some(
+      moonShadows(width, height, camera).some(
         ([left, top, right, bottom]) =>
           point[0] >= left && point[0] <= right && point[1] >= top && point[1] <= bottom
       );
@@ -3765,7 +3863,9 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     }
   }
   function requestDraw() {
+    if (rendererPaused) return;
     if (!frame) frame = requestAnimationFrame(draw);
+    if (stageTickTimer !== null) scheduleStageTick(20);
   }
   const finishes = {
     credit_sheet_face: [0.94, 0, 0],
@@ -3879,39 +3979,49 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     project,
     canvas,
   });
-  const orbitQuality = createOrbitResolution();
+  const touchDisplay = matchMedia('(pointer: coarse)');
+  const orbitQuality = createOrbitResolution(displayInterval);
+  document.addEventListener('visibilitychange', orbitQuality.resetTiming);
   const bulbPositions = new Float32Array(scene.bulbs.flat());
   const garlandLightPositions = new Float32Array(scene.garland.flat());
   let chaletReady = false;
   // Un même instant de la scène alimente les passes 3D et les couches du tube.
   function draw(now) {
     frame = 0;
+    const { clientWidth: viewportWidth, clientHeight: viewportHeight } = canvas;
     const mobile = smallTouchDisplay.matches;
-    const preferredRatio = mobile
-      ? Math.min(devicePixelRatio, inspecting ? 1.65 : 1.5)
-      : inspecting
-        ? Math.max(devicePixelRatio, 1.36)
-        : devicePixelRatio;
-    const bloom = !mobile && !cassetteDemo;
-    // The inspection canvas should follow Retina pixels at normal desktop
-    // sizes. Cap very large buffers without downsampling this common case.
-    const pixelBudget = Math.sqrt(
-      (mobile ? 1350000 : 3600000) / Math.max(1, canvas.clientWidth * canvas.clientHeight)
-    );
+    const touch = touchDisplay.matches;
+    const naturalRatio = inspecting && !touch ? Math.max(devicePixelRatio, 1.36) : devicePixelRatio;
+    const ratioLimit = mobile ? (inspecting ? 1.65 : 1.5) : touch ? 1.8 : 2;
+    const preferredRatio = Math.min(naturalRatio, ratioLimit);
+    const pixelLimit = mobile ? 1_350_000 : touch ? 2_250_000 : 3_600_000;
+    const pixelBudget = Math.sqrt(pixelLimit / Math.max(1, viewportWidth * viewportHeight));
     const fullRatio = Math.min(
       preferredRatio,
-      2,
       pixelBudget,
-      maxTargetSize / Math.max(1, canvas.clientWidth, canvas.clientHeight)
+      maxTargetSize / Math.max(1, viewportWidth, viewportHeight)
     );
+    const propMotion =
+      remoteExtraction !== null ||
+      remoteInsertion !== null ||
+      tapeInspect.state === 'lift' ||
+      tapeInspect.state === 'return' ||
+      tapeInspect.state === 'insert' ||
+      tapeInspect.turn ||
+      (tapeMoving() && cassette.pauseAt == null);
+    const cameraMotion =
+      screenApproach ||
+      remoteFraming.moving ||
+      (!reduced.matches && drawerCameraTransfer && now - drawerCameraTransfer.start < drawerCameraDuration);
     const scale = orbitQuality.orbitResolution(now, {
-      moving: drag?.moved,
+      animating: Boolean(previous || propMotion || cameraMotion || tapeRepair.motion),
       visible: stageVisible && !document.hidden,
-      reducedMotion: reduced.matches,
     });
-    const ratio = Math.max(Math.min(0.82, fullRatio), fullRatio * scale);
-    const width = Math.max(1, Math.round(canvas.clientWidth * ratio)),
-      height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    const transition = touch && !reduced.matches && (propMotion || cameraMotion);
+    const bloom = !mobile && !cassetteDemo && scale >= 0.72;
+    const ratio = fullRatio * scale;
+    const width = Math.max(1, Math.round(viewportWidth * ratio)),
+      height = Math.max(1, Math.round(viewportHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -3922,13 +4032,13 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     updateParallax(now);
     updateRemoteFraming(now);
     camera = makeCamera();
-    if (tapeRepair.motion || !tapeRepairWand.hidden) camera = cameraWithWandClearance(camera);
+    if (tapeRepair.motion || !tapeRepairWand.hidden) camera = cameraWithWandClearance(camera, viewportWidth, viewportHeight);
     updateTreeVisibility(camera);
     updateRemoteSuspension(now, camera.distance);
     updateRemoteEdgeClearance();
-    updateSky();
-    updateWandSnowPlacement();
-    updateSnowCredits();
+    updateSky(viewportWidth, viewportHeight);
+    updateWandSnowPlacement(viewportWidth, viewportHeight);
+    updateSnowCredits(viewportWidth, viewportHeight);
     updateCreditMeshes(now, { camera, inspecting, cassetteDemo });
     const dt = previous ? Math.min((now - previous) / 1000, 0.045) : 0.016;
     let moving = false,
@@ -3955,7 +4065,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     previous = moving ? now : 0;
     if (remoteInsertion !== null) {
       const progress = clamp((now - remoteInsertion) / 520, 0, 1);
-      remoteTravel = 0.91 * (1 - smooth(progress));
+      remoteTravel = remoteShelfTravel * (1 - smooth(progress));
       if (progress === 1) {
         remoteInsertion = null;
         if (tv.effects !== false && stageVisible && !document.hidden) applianceAudio?.shelfContact(false);
@@ -3964,7 +4074,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     }
     if (remoteExtraction !== null) {
       const progress = clamp((now - remoteExtraction) / 510, 0, 1);
-      remoteTravel = 0.93 * smooth(progress);
+      remoteTravel = remoteShelfTravel * smooth(progress);
       shadowDirty = true;
       if (progress === 1) {
         remoteExtraction = null;
@@ -3981,6 +4091,8 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       tapeProp,
       remoteTravel,
       tapeRepairMotion: tapeRepair.motion,
+      allowShelfDetailReduction: touch || scale < 0.72,
+      pixelsPerProjectionUnit: Math.max(camera.mag[0] * width, camera.mag[1] * height),
       zoom,
       screenCloseup,
       drawerCameraTransfer,
@@ -3995,15 +4107,23 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     });
     if (cassetteChanged) shadowDirty = true;
     if (shadowReady && shadowDirty && !cassetteDemo) {
-      // Keep the main animation responsive while its expensive shadows settle.
-      const remaining = mobile ? 50 - (now - lastShadowDraw) : 0;
-      if (remaining <= 0) {
+      // La dernière image du mouvement reçoit les ombres définitives.
+      const shadowMotion =
+        moving ||
+        remoteExtraction !== null ||
+        remoteInsertion !== null ||
+        (orbitQuality.active && (drawerSpeed > 0 || cassetteChanged));
+      // Sur les écrans tactiles, conserver la carte d’ombres le temps du déplacement.
+      const deferShadow = transition || (shadowMotion && scale < 0.72);
+      const shadowInterval = mobile || scale < 0.86 ? 72 : 48;
+      const remaining = shadowMotion ? shadowInterval - (now - lastShadowDraw) : 0;
+      if (!deferShadow && remaining <= 0) {
         clearTimeout(shadowDrawTimer);
         shadowDrawTimer = null;
         drawShadowMap();
         shadowDirty = false;
         lastShadowDraw = now;
-      } else if (shadowDrawTimer === null) {
+      } else if (!deferShadow && shadowDrawTimer === null) {
         shadowDrawTimer = setTimeout(() => {
           shadowDrawTimer = null;
           requestDraw();
@@ -4034,7 +4154,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     gl.uniform1f(u.groundReady, groundReady ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.shadowValid, shadowReady && !cassetteDemo ? 1 : 0);
-    gl.uniform1f(u.shadowTapCount, mobile ? 8 : 12);
+    gl.uniform1f(u.shadowTapCount, scale < 0.72 ? 4 : mobile || scale < 0.86 ? 8 : 12);
     gl.uniform1f(u.studio, cassetteDemo ? 1 : studioLevel);
     gl.uniform1f(u.lit, !cassetteDemo ? 1 : 0);
     gl.uniform1f(u.pictureFrame, pictureFrame);
@@ -4161,14 +4281,14 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     }
     gl.disableVertexAttribArray(pos);
     gl.disableVertexAttribArray(normal);
-    if (webgl.post) composite(webgl.post, bloom, !mobile, { cassetteDemo, inspecting });
-    drawStation({ camera, osdKey: crtImage.osdKey, advent });
+    if (webgl.post) composite(webgl.post, bloom, !mobile && scale >= 0.72, { cassetteDemo, inspecting });
+    drawStation({ camera, osdKey: crtImage.osdKey, advent, width: viewportWidth, height: viewportHeight });
     if (!chaletReady && !signatureLoading && webgl.pendingLabels === 0) {
       chaletReady = true;
-      if (reduced.matches) onReady();
+      if (reduced.matches) finishReady();
       else {
         const loading = document.querySelector('#chalet-loading');
-        loading.addEventListener('animationend', onReady, { once: true });
+        loading.addEventListener('animationend', finishReady, { once: true });
         loading.setAttribute('data-leaving', '');
       }
     }
@@ -4541,22 +4661,10 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       tapCRT();
     }
   });
-  canvas.addEventListener('pointercancel', (e) => {
-    if (endSceneTouch(e) || drag?.id !== e.pointerId) return;
+  canvas.addEventListener('pointercancel', (event) => {
+    if (endSceneTouch(event) || drag?.id !== event.pointerId) return;
     debugTreeTaps = 0;
-    if (drag.star) {
-      releaseStar(drag);
-      drag = null;
-      return;
-    }
-    if (drag.reel) releaseReelPress();
-    if (drag.drawer) requestDraw();
-    if (drag.tape) {
-      cancelShelfCassette();
-      setCanvasCursor('grab');
-    }
-    if (drag.deckFlap) releaseDeckFlap();
-    if (drag.reel || drag.eraseTab || drag.drawer || drag.tape || drag.deckFlap || drag.mains) drag = null;
+    cancelSceneDrag();
   });
   function cancelSceneDrag() {
     if (drag?.star) releaseStar(drag);
@@ -4576,32 +4684,62 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
   function maxTapeZoom(aspect) {
     return clamp(aspect * 1.62, 1.35, 2.15);
   }
+  let zoomLimitKey,
+    zoomLimit;
+  function maximumSceneZoom(min) {
+    // Un pincement conserve généralement la même pose. Le cadrage limite ne
+    // change que si la caméra, son espace disponible ou l’orientation change.
+    const key = drawerCameraTransfer ? null : [
+      inspecting,
+      cassetteDemo,
+      az,
+      el,
+      canvas.clientWidth,
+      canvas.clientHeight,
+      remoteFraming.room,
+      ...parallax.value,
+    ].join(':');
+    if (key !== null && key === zoomLimitKey) return zoomLimit;
+    let max = inspecting ? tvInspectMaxZoom : chaletMaxZoom;
+    if (makeCamera(false, 1, max).screenLimited) {
+      let lower = min;
+      let upper = max;
+      for (let step = 0; step < 12; step++) {
+        const middle = (lower + upper) / 2;
+        if (makeCamera(false, 1, middle).screenLimited) upper = middle;
+        else lower = middle;
+      }
+      max = lower;
+    }
+    zoomLimitKey = key;
+    zoomLimit = max;
+    return max;
+  }
   function magnify(f) {
     if (advent.reveal) return;
     if (tapeHeld()) {
       const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
       const max = maxTapeZoom(aspect);
-      tapeInspect.zoom = clamp(Math.min(tapeInspect.zoom, max) * f, 0.78, max);
+      const next = clamp(Math.min(tapeInspect.zoom, max) * f, 0.78, max);
+      if (next === tapeInspect.zoom && !latchHovered) return;
+      tapeInspect.zoom = next;
       latchHovered = 0;
     } else {
+      const interrupted = Boolean(screenApproach);
       screenApproach = null;
-      if (screenCloseup) screenCloseup = clamp(screenCloseup + Math.log(f) * 1.5, 0, 1);
-      else {
+      if (screenCloseup) {
+        const next = clamp(screenCloseup + Math.log(f) * 1.5, 0, 1);
+        if (next === screenCloseup && !interrupted) return;
+        screenCloseup = next;
+      } else {
         const min = inspecting ? tvInspectMinZoom : chaletMinZoom;
-        let max = inspecting ? tvInspectMaxZoom : chaletMaxZoom;
-        if (makeCamera(false, 1, max).screenLimited) {
-          let lower = min,
-            upper = max;
-          for (let step = 0; step < 12; step++) {
-            const middle = (lower + upper) / 2;
-            if (makeCamera(false, 1, middle).screenLimited) upper = middle;
-            else lower = middle;
-          }
-          max = lower;
-        }
-        zoom = clamp(Math.min(zoom, max) * f, min, max);
+        const max = maximumSceneZoom(min);
+        const next = clamp(Math.min(zoom, max) * f, min, max);
+        if (next === zoom && !interrupted) return;
+        zoom = next;
       }
     }
+    orbitQuality.noteInput();
     requestDraw();
   }
   canvas.addEventListener(
@@ -4618,11 +4756,13 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
   const rear = document.querySelector('#rear');
   const tapeActions = document.querySelector('#tape-actions');
   const layout = document.querySelector('.layout');
+  let remoteSafeBottom = 0;
   let remoteReturning = false,
+    remoteReturnPending = false,
     remoteFlight = null,
     remotePoseFlight = null;
   const remoteSuspension = { distance: null, frame: null, position: 0, velocity: 0 };
-  const remoteFraming = { room: 0, time: null };
+  const remoteFraming = { room: 0, time: null, moving: false };
   function updateRemoteFraming(now) {
     let target = 0;
     if (portraitRemote.matches && remoteInHand && !tapeHeld() && !tapeRepair.motion) {
@@ -4630,11 +4770,12 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       const visibleHeight = remoteTucked
         ? 61
         : (remoteShell.offsetWidth || clamp(height * 0.18, 76, 136)) * 1.95 + 4;
-      target = clamp((visibleHeight + 12) / height, 0, 0.46);
+      target = clamp((visibleHeight + remoteSafeBottom + 12) / height, 0, 0.46);
     }
     const elapsed = remoteFraming.time === null ? 16 : clamp(now - remoteFraming.time, 0, 40);
     remoteFraming.time = now;
-    if (reduced.matches || Math.abs(remoteFraming.room - target) < 0.001) remoteFraming.room = target;
+    remoteFraming.moving = !reduced.matches && Math.abs(remoteFraming.room - target) >= 0.001;
+    if (!remoteFraming.moving) remoteFraming.room = target;
     else {
       remoteFraming.room = lerp(remoteFraming.room, target, 1 - Math.exp(-elapsed / 115));
       requestDraw();
@@ -4648,10 +4789,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     if (remoteReturning || remoteFlight || remoteTucked) return;
     let shift = 0;
     if (remoteInHand && !portraitRemote.matches) {
-      const [w, h, y, z] = scene.tv.screen;
-      const outline = scene.tv.screenOutline.map(([u, v]) =>
-        project([(u * w) / 2, y + (v * h) / 2, z - 0.092 * u * u - 0.073 * v * v])
-      );
+      const outline = projectScreenOutline();
       if (outline.every(([, , depth]) => depth > 0)) {
         const view = canvas.getBoundingClientRect();
         const shell = remoteShell.getBoundingClientRect();
@@ -4734,7 +4872,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     remotePoseFlight?.cancel();
     remotePoseFlight = remoteShell.animate?.([{ transform: from }, { transform: to }], options) ?? null;
     if (!remotePoseFlight) return;
-    keepDrawingRemote(performance.now() + options.duration + 60);
+    keepDrawingRemote(performance.now() + options.duration);
     requestRemoteDraw();
   }
   function tuckRemoteForDrawer() {
@@ -4752,8 +4890,47 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       tucked || Math.cos((remoteYaw * Math.PI) / 180) * Math.cos((remotePitch * Math.PI) / 180) < 0.27;
     requestDraw();
   }
+  const remoteShelfTravel = 0.92;
+  function remoteShelfPose(pivot, travel) {
+    const rect = canvas.getBoundingClientRect();
+    const [x, y, z] = scene.shelfRemote;
+    const projectShelf = (dx, dz) => {
+      const [u, v] = project([x + dx, y + 0.08, z + travel + dz]);
+      return [rect.left + ((1 + u) * rect.width) / 2, rect.top + ((1 - v) * rect.height) / 2];
+    };
+    // Le modèle rangé est incliné de 24° sur l’étagère.
+    const angle = (24 * Math.PI) / 180;
+    const sine = Math.sin(angle), cosine = Math.cos(angle);
+    const head = projectShelf(-sine * 0.6372, -cosine * 0.6372);
+    const tail = projectShelf(sine * 0.6372, cosine * 0.6372);
+    const left = projectShelf(-cosine * 0.20355, sine * 0.20355);
+    const right = projectShelf(cosine * 0.20355, -sine * 0.20355);
+    const headX = head[0] - tail[0], headY = head[1] - tail[1];
+    const length = Math.hypot(headX, headY);
+    const width = Math.abs((right[0] - left[0]) * headY - (right[1] - left[1]) * headX) / Math.max(length, 1);
+    const scale = clamp(Math.max(width / remoteShell.offsetWidth, length / remoteShell.offsetHeight), 0.025, 0.75);
+    const pitch = Math.acos(clamp(length / (scale * remoteShell.offsetHeight), 0.04, 1));
+    const roll = Math.atan2(headX, -headY);
+    const bounds = remoteViewport.getBoundingClientRect();
+    const style = getComputedStyle(remoteViewport);
+    const centerX = bounds.left + bounds.width / 2;
+    const centerY = bounds.top + (bounds.height + parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / 2;
+    const origin = pivot.getBoundingClientRect();
+    const [shelfX, shelfY] = projectShelf(0, 0);
+    const dx = shelfX - centerX + (1 - scale) * (centerX - origin.left - origin.width / 2);
+    const dy = shelfY - centerY + (1 - scale) * (centerY - origin.top - origin.height / 2);
+    return {
+      position: `translate(${dx}px,${dy}px) scale(${scale})`,
+      orientation: `rotateZ(${roll}rad) rotateX(${pitch}rad)`,
+    };
+  }
   function returnRemote() {
     if (remoteReturning || !remoteInHand || remoteTucked) return;
+    if (remoteFlight) {
+      // Ne pas interrompre le trajet sortant avec une animation qui part de la pose finale.
+      remoteReturnPending = true;
+      return;
+    }
     if (inspecting) {
       inspectTV(false, true);
       requestAnimationFrame(returnRemote);
@@ -4767,19 +4944,15 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     remoteReturning = true;
     panel.classList.toggle('returning', true);
     panel.inert = true;
-    const box = remoteViewport.getBoundingClientRect(),
-      rect = canvas.getBoundingClientRect();
-    const [x, y] = project(add(scene.shelfRemote, [0, 0.08, 0.91]));
-    const dx = rect.left + ((x + 1) * rect.width) / 2 - box.left - box.width / 2;
-    const dy = rect.top + ((1 - y) * rect.height) / 2 - box.top - box.height / 2;
+    const shelf = remoteShelfPose(panel, remoteShelfTravel);
     const orientation = getComputedStyle(remoteShell).transform;
     remoteFlight?.cancel();
     const timing = { duration: 720, easing: 'cubic-bezier(.36,.06,.23,1)', fill: 'forwards' };
     const animation = panel.animate(
-      [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px,${dy}px) scale(.27)` }],
+      [{ transform: 'translate(0,0) scale(1)' }, { transform: shelf.position }],
       timing
     );
-    animateRemotePose(orientation, 'rotateX(65deg) rotateZ(-46deg)', timing);
+    animateRemotePose(orientation, shelf.orientation, timing);
     remoteFlight = animation;
     animation.onfinish = () => {
       if (remoteFlight !== animation) return;
@@ -4787,7 +4960,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
       storeRemote();
       animation.cancel();
       if (reduced.matches) return;
-      remoteTravel = 0.91;
+      remoteTravel = remoteShelfTravel;
       remoteInsertion = performance.now();
       requestDraw();
     };
@@ -4818,31 +4991,31 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     panel.hidden = false;
     shadowDirty = true;
     if (fromShelf) {
-      const remote = document.querySelector('#remote-orbit');
-      const sceneRect = canvas.getBoundingClientRect(),
-        rect = remote.getBoundingClientRect();
-      const [x, y] = project(add(scene.shelfRemote, [0, 0.08, remoteTravel]));
-      const offsetX = sceneRect.left + (x + 1) * sceneRect.width * 0.5 - rect.left - rect.width * 0.5;
-      const offsetY = sceneRect.top + (1 - y) * sceneRect.height * 0.5 - rect.top - rect.height * 0.5;
-      const timing = { duration: 840, easing: 'cubic-bezier(.23,.64,.19,1)' };
+      const remote = remoteViewport;
+      const shelf = remoteShelfPose(remote, remoteTravel);
+      const timing = { duration: 840, easing: 'cubic-bezier(.33,0,.21,1)' };
       const flight = remote.animate?.(
         [
-          { transform: `translate(${offsetX}px,${offsetY}px) scale(.27)` },
+          { transform: shelf.position },
           { transform: 'translate(0,0) scale(1)' },
         ],
         timing
       );
       if (flight) {
         remoteFlight = flight;
-        animateRemotePose('rotateX(65deg) rotateZ(-46deg)', getComputedStyle(remoteShell).transform, timing);
+        animateRemotePose(shelf.orientation, getComputedStyle(remoteShell).transform, timing);
         panel.style.overflow = 'visible';
-        flight.onfinish = flight.oncancel = () => {
+        flight.onfinish = flight.oncancel = (event) => {
           if (remoteFlight !== flight) return;
           remoteFlight = null;
           remotePoseFlight?.cancel();
           remotePoseFlight = null;
           panel.style.overflow = '';
           requestRemoteDraw();
+          if (remoteReturnPending) {
+            remoteReturnPending = false;
+            if (event.type === 'finish') returnRemote();
+          }
         };
       }
     }
@@ -4853,7 +5026,7 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     remotePoseFlight?.cancel();
     remoteFlight = remotePoseFlight = null;
     panel.hidden = true;
-    remoteReturning = false;
+    remoteReturning = remoteReturnPending = false;
     panel.classList.toggle('returning', false);
     panel.inert = false;
     tuckRemote(false);
@@ -5250,7 +5423,10 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
   updateTVControls();
   document.querySelector('#show-sticker-sheet').onclick = () =>
     document.querySelector('#sticker-sheet').showModal();
-  new ResizeObserver(requestDraw).observe(canvas);
+  new ResizeObserver(() => {
+    remoteSafeBottom = Number.parseFloat(getComputedStyle(layout).getPropertyValue('--remote-safe-bottom')) || 0;
+    requestDraw();
+  }).observe(canvas);
   if (typeof IntersectionObserver === 'function') {
     const monitor = new IntersectionObserver(([entry]) => {
       stageVisible = entry.isIntersecting;
@@ -5265,5 +5441,14 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     replayTapeRepair.onclick = () => beginTapeRepair(true);
     beginTapeRepair(true, false);
   }
+  bindContextRecovery(canvas, {
+    pause() {
+      rendererPaused = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      onReady();
+    },
+  });
+  scheduleStageTick(20);
   requestDraw();
 }

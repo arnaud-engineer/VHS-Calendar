@@ -243,7 +243,8 @@ export function createRemoteControls({
     visible.length = 0;
     const keyLayer = remoteKeyLayer(matrix, offsetY);
     // Clip paths can flatten these layers in WebKit despite backface-visibility.
-    remoteShell.dataset.view = keyLayer > 0 ? 'front' : 'back';
+    const view = keyLayer > 0 ? 'front' : 'back';
+    if (remoteShell.dataset.view !== view) remoteShell.dataset.view = view;
     for (const face of faces) {
       let area = 0,
         depth = 0;
@@ -286,10 +287,15 @@ export function createRemoteControls({
 
   remoteFacet(remoteRings.at(-1), '#303236');
   remoteFacet([...remoteRings[0]].reverse(), '#292b2f');
-  addRemoteSurface(remoteRings, ([x, y, z], ring) => {
+  function bodyFinish([x, y, z], ring) {
     const light = ring === 6 ? 29 : Math.round(48 + 8 * x - 7 * y + 12 * z);
     return `rgb(${light} ${light + 1} ${light + 3})`;
-  });
+  }
+  // À cette taille, les biseaux fins couvrent moins d’un pixel. Garder la même
+  // géométrie pendant le déplacement et à l’arrêt évite un saut de relief.
+  const compact = smallTouchDisplay.matches;
+  const bodyRings = compact ? [0, 2, 5, 6, 8, 9, 12, -1].map((index) => remoteRings.at(index)) : remoteRings;
+  addRemoteSurface(bodyRings, (normal, ring) => bodyFinish(normal, compact && ring === 3 ? 6 : ring));
 
   // The diode faces along the remote's length. A dark collar sits inside
   // the contour at the head and surrounds the small, smoked epoxy dome.
@@ -326,7 +332,7 @@ export function createRemoteControls({
     const turn = direction ? Math.SQRT1_2 : 0;
     const exponent = direction ? 0.37 : 1;
     // At phone size the key caps only span a few CSS pixels.
-    const segments = smallTouchDisplay.matches ? 12 : 24;
+    const segments = compact ? 12 : 24;
     const keyRings = [
       [13.7, 1.07],
       [16, 1.055],
@@ -348,15 +354,12 @@ export function createRemoteControls({
       })
     );
     remoteFacet(keyRings.at(-1), red ? '#783332' : '#494b4d', true);
-    addRemoteSurface(
-      keyRings,
-      ([nx, ny, nz]) => {
-        const shade = 8 * nx - 9 * ny + 11 * nz;
-        const pigment = red ? [108, 46, 45] : [47, 48, 50];
-        return `rgb(${pigment.map((value) => Math.round(value + shade)).join(' ')})`;
-      },
-      true
-    );
+    const keyFinish = ([nx, ny, nz]) => {
+      const shade = 8 * nx - 9 * ny + 11 * nz;
+      const pigment = red ? [108, 46, 45] : [47, 48, 50];
+      return `rgb(${pigment.map((value) => Math.round(value + shade)).join(' ')})`;
+    };
+    addRemoteSurface(compact ? [keyRings[0], keyRings.at(-1)] : keyRings, keyFinish, true);
     const button = document.createElement('button');
     button.type = 'button';
     const captionOffset = caption ? `;--caption-offset:${(captionY - y) / 100}` : '';
@@ -393,7 +396,7 @@ export function createRemoteControls({
   addRemoteKey(50, 51.2, ['P−', 'Programme inférieur ou bas', 'progDown'], true);
 
   function keepDrawingRemote(until) {
-    remoteUntil = Math.max(remoteUntil, until);
+    remoteUntil = Math.max(remoteUntil, until + 60);
   }
   return {
     remoteHeight,

@@ -84,7 +84,23 @@ export function bindScenePointer({
     if (!sceneTouches.delete(event.pointerId)) return false;
     const wasPinching = scenePinching;
     pinchDistance = sceneTouchDistance();
-    if (!sceneTouches.size) scenePinching = false;
+    if (sceneTouches.size < 2) scenePinching = false;
+    if (wasPinching && sceneTouches.size === 1 && event.type === 'pointerup' && !advent.reveal) {
+      // Le doigt qui reste repart de la vue actuelle et ne peut pas déclencher un clic.
+      const [[id, [x, y]]] = sceneTouches;
+      gestureState.drag = {
+        id,
+        x,
+        y,
+        az: sceneState.az,
+        el: sceneState.el,
+        moved: true,
+        holding: tapeHeld(),
+        yaw: tapeInspect.yaw,
+        pitch: tapeInspect.pitch,
+        roll: tapeInspect.roll,
+      };
+    }
     return wasPinching;
   }
   canvas.addEventListener('pointerdown', (e) => {
@@ -185,6 +201,7 @@ export function bindScenePointer({
       }
     }
     if (!gestureState.drag) {
+      if (e.pointerType === 'touch') return;
       movePointerParallax(e);
       if (tapeHeld()) {
         const mechanism = tapeMechanismHit(e);
@@ -225,6 +242,7 @@ export function bindScenePointer({
     }
     if (gestureState.drag.sticker) {
       if (advent.placing) {
+        orbitQuality.noteInput();
         advent.placing.pointer = [e.clientX, e.clientY];
         requestDraw();
       }
@@ -253,6 +271,7 @@ export function bindScenePointer({
           }
         }
         gestureState.drag.drawerPull = drawerPullDistance(gestureState.drag, e);
+        orbitQuality.noteInput();
         setCanvasCursor('grabbing');
         requestDraw();
       }
@@ -273,13 +292,16 @@ export function bindScenePointer({
       return;
     }
     if (gestureState.drag.tape) {
-      if (gestureState.drag.moved && (tapeInspect.state === 'stored' || tapeInspect.state === 'carry'))
+      if (gestureState.drag.moved && (tapeInspect.state === 'stored' || tapeInspect.state === 'carry')) {
+        orbitQuality.noteInput();
         followShelfCassette(gestureState.drag, e);
+      }
       return;
     }
     if (gestureState.drag.holding) {
       if (tapeInspect.state !== 'held' || advent.placing?.placed) return;
       if (gestureState.drag.moved && gestureState.drag.lidAngle !== undefined) {
+        orbitQuality.noteInput();
         if (!gestureState.drag.lidTravel) {
           tapeInspect.turn = null;
           tapeLid.start = null;

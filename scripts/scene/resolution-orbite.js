@@ -1,53 +1,61 @@
-// Baisse temporairement la résolution si la rotation fait chuter la cadence.
-export function createOrbitResolution() {
-  const orbitScales = [0.68, 0.8, 0.9, 1];
-  let orbitQuality = orbitScales.length - 1,
-    orbitInput = false;
-  let orbitLastInput = -Infinity,
-    orbitLastFrame = null,
-    orbitSamples = [],
-    orbitNextChange = 0;
-  function orbitResolution(now, { moving, visible, reducedMotion }) {
-    if (orbitInput) {
-      orbitInput = false;
-      orbitLastInput = now;
-    }
-    if (!moving || now - orbitLastInput > 120 || !visible || reducedMotion) {
-      orbitSamples.length = 0;
-      orbitLastFrame = null;
-      return 1;
-    }
-    if (orbitLastFrame !== null) {
-      const interval = now - orbitLastFrame;
-      if (interval > 0 && interval < 120) orbitSamples.push(interval);
-      else orbitSamples.length = 0;
-    }
-    orbitLastFrame = now;
-    if (orbitSamples.length >= 12 && now >= orbitNextChange) {
-      const slow = orbitSamples.filter((interval) => interval > 26).length;
-      const fast = orbitSamples.filter((interval) => interval < 19).length;
-      if (slow >= 9 && orbitQuality > 0) {
-        orbitQuality--;
-        orbitNextChange = now + 650;
-        orbitSamples.length = 0;
-      } else if (orbitSamples.length >= 36) {
-        if (fast >= 33 && orbitQuality < orbitScales.length - 1) {
-          orbitQuality++;
-          orbitNextChange = now + 1100;
+const renderScales = [0.44, 0.58, 0.72, 0.86, 1];
+const fullQuality = renderScales.length - 1;
+
+export function createOrbitResolution(displayInterval = 1000 / 60) {
+  const slowInterval = displayInterval * 1.32;
+  const fastInterval = displayInterval * 1.14;
+  let quality = fullQuality;
+  let lastFrame = null;
+  let inputPending = false;
+  let inputUntil = 0;
+  let nextChange = 0;
+  let slowFrames = 0;
+  let fastTime = 0;
+  let active = false;
+
+  function orbitResolution(now, { animating, visible }) {
+    if (inputPending) inputUntil = now + 140;
+    inputPending = false;
+    active = visible && (animating || now < inputUntil);
+    if (visible && lastFrame !== null) {
+      const interval = now - lastFrame;
+      slowFrames = interval > slowInterval ? slowFrames + 1 : 0;
+      fastTime = interval < fastInterval && interval > 0 ? fastTime + interval : 0;
+      const step = interval >= 85 ? -2 : slowFrames >= 3 ? -1 : fastTime >= 750 ? 1 : 0;
+      if (step && now >= nextChange) {
+        const next = Math.min(fullQuality, Math.max(0, quality + step));
+        if (next !== quality) {
+          quality = next;
+          nextChange = now + (step < 0 ? 240 : 900);
+          slowFrames = fastTime = 0;
         }
-        orbitSamples.length = 0;
       }
     }
-    if (orbitSamples.length > 36) orbitSamples.shift();
-    return orbitScales[orbitQuality];
+    if (!active) {
+      lastFrame = null;
+      slowFrames = fastTime = 0;
+      // Sur les appareils les plus lents, le rendu au repos reste abordable.
+      return quality <= 1 ? renderScales[2] : 1;
+    }
+
+    lastFrame = now;
+    return renderScales[quality];
   }
+
   return {
     orbitResolution,
     noteInput() {
-      orbitInput = true;
+      inputPending = true;
+    },
+    resetTiming() {
+      inputPending = false;
+      inputUntil = 0;
+      lastFrame = null;
+      slowFrames = fastTime = 0;
+      active = false;
     },
     get active() {
-      return orbitLastFrame !== null;
+      return active;
     },
   };
 }

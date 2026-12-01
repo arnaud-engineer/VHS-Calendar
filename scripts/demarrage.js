@@ -1,4 +1,4 @@
-import { geometryStride, startChalet } from './chalet.js';
+import { geometryStride, startChalet } from './chalet.js?v=32';
 
 // L’interface reste inactive jusqu’au premier rendu complet.
 function finishChaletLoading() {
@@ -28,19 +28,45 @@ function unshuffleGeometry(shuffled, stride) {
   return bytes;
 }
 async function loadAsset(path) {
-  const response = await fetch(path);
+  const response = await fetch(path).catch((cause) => {
+    throw new Error(`Ressource indisponible : ${path}`, { cause });
+  });
   if (!response.ok) throw new Error(`Ressource indisponible : ${path} (${response.status})`);
   return response;
 }
-async function inflateGeometry(path, stride) {
+async function inflateAsset(path) {
   const response = await loadAsset(path);
   const stream = response.body.pipeThrough(new DecompressionStream('deflate'));
-  return unshuffleGeometry(new Uint8Array(await new Response(stream).arrayBuffer()), stride);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function decodeVertices(shuffled) {
+  // 3 positions signées sur 24 bits, à 1/65536 d’unité, puis 3 octets de normale.
+  const packedStride = 12;
+  if (shuffled.length % packedStride !== 0) throw new Error('Données de sommets incomplètes.');
+  const count = shuffled.length / packedStride;
+  const bytes = new Uint8Array(count * geometryStride);
+  const vertices = new DataView(bytes.buffer);
+  const lanes = new Uint8Array(packedStride);
+  for (let vertex = 0; vertex < count; vertex++) {
+    const target = vertex * geometryStride;
+    for (let lane = 0; lane < packedStride; lane++) lanes[lane] += shuffled[lane * count + vertex];
+    for (let axis = 0; axis < 3; axis++) {
+      const lane = axis * 3;
+      const position = lanes[lane] | (lanes[lane + 1] << 8) | (lanes[lane + 2] << 16);
+      vertices.setFloat32(target + axis * 4, ((position << 8) >> 8) / 65536, true);
+    }
+    bytes[target + 12] = lanes[9];
+    bytes[target + 13] = lanes[10];
+    bytes[target + 14] = lanes[11];
+  }
+  return bytes;
 }
 async function preloadImage(path) {
   const image = new Image();
   image.src = path;
-  await image.decode();
+  await image.decode().catch((cause) => {
+    throw new Error(`Image indisponible : ${path}`, { cause });
+  });
 }
 
 const televisionClips = {
@@ -113,10 +139,12 @@ async function loadInterface() {
   document.querySelector('#sticker-sheet-content').innerHTML = sheet;
 }
 
-async function loadChalet() {
+async function loadChalet(readDisplayInterval) {
   const [vertices, indices, scene, badgePixels, tv, deck] = await Promise.all([
-    inflateGeometry('medias/scene/sommets.deflate', geometryStride),
-    inflateGeometry('medias/scene/indices.deflate', Uint16Array.BYTES_PER_ELEMENT),
+    inflateAsset('medias/scene/sommets-fixes.deflate').then(decodeVertices),
+    inflateAsset('medias/scene/indices.deflate').then((indices) =>
+      unshuffleGeometry(indices, Uint16Array.BYTES_PER_ELEMENT)
+    ),
     loadAsset('medias/scene/chalet.json').then((response) => response.json()),
     loadAsset('medias/scene/ecusson.rgba').then(
       async (response) => new Uint8Array(await response.arrayBuffer())
@@ -127,14 +155,41 @@ async function loadChalet() {
     document.fonts?.load('600 16px Fraunces').catch(() => undefined),
     ...interfaceImages.map(preloadImage),
   ]);
-  startChalet(vertices, indices, scene, badgePixels, { ...tv, deck }, finishChaletLoading);
+  startChalet(
+    vertices,
+    indices,
+    scene,
+    badgePixels,
+    { ...tv, deck },
+    finishChaletLoading,
+    readDisplayInterval()
+  );
 }
 
 export function bootChalet() {
+  let sampledFrame;
+  let previousFrame;
+  const intervals = [];
+  function sampleDisplay(now) {
+    if (previousFrame !== undefined) intervals.push(now - previousFrame);
+    previousFrame = now;
+    if (intervals.length < 6) sampledFrame = requestAnimationFrame(sampleDisplay);
+  }
+  function displayInterval() {
+    cancelAnimationFrame(sampledFrame);
+    // Un téléphone peut limiter la cadence à 30 Hz avant même le premier rendu WebGL.
+    return intervals.length >= 5 && intervals.every((interval) => interval >= 30 && interval <= 36)
+      ? 1000 / 30
+      : 1000 / 60;
+  }
   // Laisse le navigateur peindre l’écran de chargement avant de décoder les maillages.
+  sampledFrame = requestAnimationFrame(sampleDisplay);
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      loadChalet().catch(showRenderError);
+      loadChalet(displayInterval).catch((error) => {
+        cancelAnimationFrame(sampledFrame);
+        showRenderError(error);
+      });
     })
   );
 }

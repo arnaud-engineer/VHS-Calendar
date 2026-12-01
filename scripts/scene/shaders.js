@@ -107,18 +107,21 @@ float visibility(vec3 n,vec3 key){
   if(any(lessThan(at,vec3(.004)))||any(greaterThan(at,vec3(.996))))return 1.;
   float bias=.00073+.0016*(1.-max(0.,dot(n,key)));
   float receiver=at.z-bias;
-  // Estimate the size of the penumbra from the receiver-to-blocker gap.
-  float blocker=0.,count=0.;
-  for(int i=0;i<5;i++){
-    float a=6.283185*float(i)/5.;
-    vec2 o=vec2(cos(a),sin(a));
-    float d=readShadow(at.xy+o*mix(.0033,.010,floorPass));
-    float occluding=1.-step(receiver,d);
-    blocker+=occluding*d;
-    count+=occluding;
+  float radius=mix(.0034,.009,floorPass);
+  // Les ombres gardent un bord souple pendant les gestes les plus coûteux.
+  if(shadowTapCount>4.){
+    float blocker=0.,count=0.;
+    for(int i=0;i<5;i++){
+      float a=6.283185*float(i)/5.;
+      vec2 o=vec2(cos(a),sin(a));
+      float d=readShadow(at.xy+o*mix(.0033,.010,floorPass));
+      float occluding=1.-step(receiver,d);
+      blocker+=occluding*d;
+      count+=occluding;
+    }
+    float gap=max(0.,receiver-blocker/max(count,1.))*step(.5,count);
+    radius=clamp(.00094+gap*mix(.56,1.21,floorPass),.00094,mix(.025,.049,floorPass));
   }
-  float gap=max(0.,receiver-blocker/max(count,1.))*step(.5,count);
-  float radius=clamp(.00094+gap*mix(.56,1.21,floorPass),.00094,mix(.025,.049,floorPass));
   float low=receiver-.00026;
   float high=receiver+.00026;
   float coverage=smoothstep(low,high,readShadow(at.xy));

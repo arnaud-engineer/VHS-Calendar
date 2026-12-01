@@ -13,6 +13,7 @@ export function createBroadcastProjection({
   broadcastSurface,
   scene,
   project,
+  projectScreenOutline,
   syncStation,
   adventEnabled,
   syncLiveTV,
@@ -26,7 +27,6 @@ export function createBroadcastProjection({
   vhsPlayback,
   broadcast,
   cassette,
-  canvas,
   prepareTubePicture,
   paintScrambledBroadcast,
   stationPictureFilter,
@@ -95,6 +95,7 @@ export function createBroadcastProjection({
     );
   }
   const garlandCutout = document.querySelector('#broadcast-garland-cutout');
+  const liveLogo = document.querySelector('#live-tv-logo');
   function maskBroadcastGarland(aperture, sx, sy) {
     if (!garlandCutout) return;
     const [vertices, indices] = scene.garlandMask;
@@ -102,10 +103,16 @@ export function createBroadcastProjection({
     const right = Math.min(2 * sx, Math.max(...aperture.map(([x]) => x)));
     const top = Math.max(0, Math.min(...aperture.map(([, y]) => y)));
     const bottom = Math.min(2 * sy, Math.max(...aperture.map(([, y]) => y)));
+    if (left > right || top > bottom) {
+      garlandCutout.setAttribute('d', '');
+      return;
+    }
     const points = vertices.map((point) => {
       const [x, y, depth] = project(point);
       return depth > 0 ? [(x + 1) * sx, (1 - y) * sy] : null;
     });
+    const pixels = [];
+    const pixel = (index, [x, y]) => (pixels[index] ??= x.toFixed(2) + ',' + y.toFixed(2));
     const path = [];
     for (let i = 0; i < indices.length; i += 3) {
       const a = points[indices[i]],
@@ -122,14 +129,16 @@ export function createBroadcastProjection({
       )
         continue;
       const clockwise = (b[0] - a[0]) * (c[1] - a[1]) > (b[1] - a[1]) * (c[0] - a[0]);
-      const pixel = ([x, y]) => x.toFixed(2) + ',' + y.toFixed(2);
+      const first = pixel(indices[i], a);
+      const next = pixel(indices[i + 1], b);
+      const last = pixel(indices[i + 2], c);
       // Keep every triangle's winding consistent, so overlaps form a union.
-      path.push('M' + pixel(a) + 'L' + pixel(clockwise ? b : c) + ' ' + pixel(clockwise ? c : b) + 'Z');
+      path.push(clockwise ? 'M' + first + 'L' + next + ' ' + last + 'Z' : 'M' + first + 'L' + last + ' ' + next + 'Z');
     }
     garlandCutout.setAttribute('d', path.join(''));
   }
   let menuAudioRevision = null;
-  function drawStation({ camera, osdKey, advent }) {
+  function drawStation({ camera, osdKey, advent, width: viewportWidth, height: viewportHeight }) {
     const now = Date.now();
     const tapeVisible = syncStation();
     const liveVisible = adventEnabled && syncLiveTV(now);
@@ -137,7 +146,7 @@ export function createBroadcastProjection({
     const scrambled = live && scrambledBroadcast();
     const receivingScramble = scrambled && encryptedCarrierReady(now);
     const interlude = live && livePlayer.programme?.interlude;
-    broadcastInterlude.hidden = !interlude;
+    if (broadcastInterlude.hidden === Boolean(interlude)) broadcastInterlude.hidden = !interlude;
     const visible = live ? liveVisible || interlude || receivingScramble : tapeVisible;
     if (adventEnabled) {
       const signal = receivingScramble ? (liveVisible ? 'film' : 'carrier') : '';
@@ -146,12 +155,13 @@ export function createBroadcastProjection({
       if (broadcast.dataset.live !== channel) {
         broadcast.dataset.live = channel;
         const logoSource = live ? liveLogos[tv.liveChannel] : null;
-        if (logoSource) document.querySelector('#live-tv-logo').src = logoSource;
+        if (logoSource) liveLogo.src = logoSource;
       }
-      document.querySelector('#live-tv-logo').hidden =
+      const logoHidden =
         !liveLogos[tv.liveChannel] ||
         !liveVisible ||
         Boolean(livePlayer.programme?.adPage || liveProgrammePicture()?.sourceLogo);
+      if (liveLogo.hidden !== logoHidden) liveLogo.hidden = logoHidden;
       setLiveAudio(liveVisible);
     }
     const menu = Boolean(tv.menu);
@@ -163,7 +173,8 @@ export function createBroadcastProjection({
       vhsPlayback.nextChapterPlayer?.ending &&
       vhsPlayback.nextChapterPlayer.revision === tv.tuning &&
       station.visible;
-    broadcast.hidden = menu || snowOnTape || !(visible || stationSearchVisible || holdingChapter);
+    const broadcastHidden = menu || snowOnTape || !(visible || stationSearchVisible || holdingChapter);
+    if (broadcast.hidden !== broadcastHidden) broadcast.hidden = broadcastHidden;
     if (!menu && visible && adventEnabled && advent.chapter && cassette.focusOnPlay) {
       cassette.focusOnPlay = false;
       tv.message = '';
@@ -192,8 +203,8 @@ export function createBroadcastProjection({
       return;
     }
     const [w, h, y, z] = scene.tv.screen;
-    const sx = canvas.clientWidth / 2,
-      sy = canvas.clientHeight / 2;
+    const sx = viewportWidth / 2,
+      sy = viewportHeight / 2;
     const projection = [
       live,
       sx,
@@ -206,11 +217,6 @@ export function createBroadcastProjection({
     ].join(',');
     if (projection !== lastStationProjection) {
       lastStationProjection = projection;
-      const pixel = (u, v) => {
-        const [x, b] = project([(u * w) / 2, y + (v * h) / 2, z - 0.092 * u * u - 0.073 * v * v]);
-        return [(x + 1) * sx, (1 - b) * sy];
-      };
-      const aperture = scene.tv.screenOutline.map(([u, v]) => pixel(u, v));
       // L’image reste accrochée à quatre points du tube quand la caméra tourne. La vitre bombée en découpe le contour.
       broadcastPictureAnchors ??= [
         [-w / 2, y + h / 2, z - 0.08],
@@ -231,16 +237,17 @@ export function createBroadcastProjection({
       const det = a * d - b * c;
       const front = camera.eye[2] > z - 0.1 && det < -1e-4;
       broadcast.classList.toggle('off-axis', !front);
+      if (!front) {
+        projectedScreenVisible = false;
+        if (!live) syncAudioAfterPicture(picture, false);
+        return;
+      }
+      const aperture = projectScreenOutline().map(([x, y]) => [(x + 1) * sx, (1 - y) * sy]);
       projectedScreenVisible =
-        front &&
         aperture.some(([x]) => x >= 0) &&
         aperture.some(([x]) => x <= 2 * sx) &&
         aperture.some(([, y]) => y >= 0) &&
         aperture.some(([, y]) => y <= 2 * sy);
-      if (!front) {
-        if (!live) syncAudioAfterPicture(picture, false);
-        return;
-      }
       const g = (dx * d - b * dy) / det,
         j = (a * dy - dx * c) / det;
       const ax = x1 - x0 + g * x1,
@@ -273,6 +280,10 @@ export function createBroadcastProjection({
       const phosphor = clamp((maskPitch - 2.1) / 1.7, 0, 1);
       broadcastOverlay?.style.setProperty('--tube-raster', (0.3 * raster).toFixed(3));
       broadcastOverlay?.style.setProperty('--phosphor-mask', (0.042 * phosphor).toFixed(3));
+    }
+    if (!projectedScreenVisible) {
+      if (!live) syncAudioAfterPicture(picture, false);
+      return;
     }
     prepareTubePicture();
     if (adventEnabled) paintScrambledBroadcast(now);

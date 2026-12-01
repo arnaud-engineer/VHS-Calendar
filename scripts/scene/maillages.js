@@ -46,6 +46,10 @@ export function createSceneMeshes({
   const meshPositions = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const meshIndices = new DataView(rawIndices.buffer, rawIndices.byteOffset, rawIndices.byteLength);
   const sceneMeshes = [];
+  const treeBounds = scene.treeSpots.map(() => [
+    [Infinity, Infinity, Infinity],
+    [-Infinity, -Infinity, -Infinity],
+  ]);
   for (const range of scene.ranges) {
     const [group, material, start, count, offset] = range;
     if (
@@ -72,6 +76,15 @@ export function createSceneMeshes({
           distance = squared;
         }
       });
+      const [min, max] = treeBounds[tree];
+      for (let index = first; index < first + 3; index++) {
+        const address = offset + meshIndices.getUint16(index * 2, true) * geometryStride;
+        for (let axis = 0; axis < 3; axis++) {
+          const value = meshPositions.getFloat32(address + axis * 4, true);
+          min[axis] = Math.min(min[axis], value);
+          max[axis] = Math.max(max[axis], value);
+        }
+      }
       if (previous?.[7] === tree) previous[3] += 3;
       else {
         previous = [group, material, first, 3, offset, undefined, undefined, tree];
@@ -119,15 +132,25 @@ export function createSceneMeshes({
   }
   // Only reject drawers fully outside a camera plane. They still participate
   // in the shadow pass, since even an offscreen drawer can cast a visible shadow.
+  function boundsToCullVolume(min, max) {
+    return [
+      min.map((value, axis) => (value + max[axis]) * 0.5),
+      min.map((value, axis) => (max[axis] - value) * 0.5 + 0.015),
+    ];
+  }
+  const shelfTapeCullVolume = boundsToCullVolume(...scene.shelfTapeBounds);
+  const shelfRemoteCullVolume = boundsToCullVolume(...scene.shelfRemoteBounds);
   const drawerCullVolumes = Object.entries(scene.drawerBounds).map(([day, [min, max]]) => [
     Number(day),
-    min.map((value, axis) => (value + max[axis]) * 0.5),
-    min.map((value, axis) => (max[axis] - value) * 0.5 + 0.015),
+    boundsToCullVolume(min, max),
   ]);
   return {
     mouldedPlastic,
     terrainMeshes,
     treeHidden,
+    treeCullVolumes: treeBounds.map(([min, max]) =>
+      Number.isFinite(min[0]) ? boundsToCullVolume(min, max) : null
+    ),
     updateTreeVisibility,
     glassMeshes,
     opaqueMeshes,
@@ -138,5 +161,7 @@ export function createSceneMeshes({
     noDrawerCenter,
     windingScale,
     drawerCullVolumes,
+    shelfTapeCullVolume,
+    shelfRemoteCullVolume,
   };
 }
