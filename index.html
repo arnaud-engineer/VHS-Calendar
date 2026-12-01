@@ -1,0 +1,2325 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendrier de l’Avent VHS - arnaud.cool</title>
+    <meta
+      name="description"
+      content="Un vieux téléviseur, un magnétoscope et 24 tiroirs. Ouvre le tiroir du jour, colle un sticker magique sur la VHS, puis glisse-la dans le lecteur."
+    />
+    <link rel="canonical" href="https://avent.arnaud.cool/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Le calendrier de l’Avent VHS" />
+    <meta property="og:url" content="https://avent.arnaud.cool/" />
+    <meta property="og:title" content="Calendrier de l’Avent VHS - arnaud.cool" />
+    <meta
+      property="og:description"
+      content="Un vieux téléviseur, un magnétoscope et 24 tiroirs. Ouvre le tiroir du jour, colle un sticker magique sur la VHS, puis glisse-la dans le lecteur."
+    />
+    <meta property="og:image" content="https://avent.arnaud.cool/medias/partage/calendrier-avent.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Un chalet de Noël enneigé avec 24 tiroirs et un téléviseur à tube cathodique."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Calendrier de l’Avent VHS - arnaud.cool" />
+    <meta
+      name="twitter:description"
+      content="Un vieux téléviseur, un magnétoscope et 24 tiroirs. Ouvre le tiroir du jour, colle un sticker magique sur la VHS, puis glisse-la dans le lecteur."
+    />
+    <meta name="twitter:image" content="https://avent.arnaud.cool/medias/partage/calendrier-avent.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Un chalet de Noël enneigé avec 24 tiroirs et un téléviseur à tube cathodique."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "url": "https://avent.arnaud.cool/",
+        "name": "Le calendrier de l’Avent VHS",
+        "description": "Un vieux téléviseur, un magnétoscope et 24 tiroirs. Ouvre le tiroir du jour, colle un sticker magique sur la VHS, puis glisse-la dans le lecteur.",
+        "inLanguage": "fr"
+      }
+    </script>
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="medias/icones/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="medias/icones/icone-apple-180.png" sizes="180x180" />
+    <link rel="manifest" href="calendrier.webmanifest" />
+    <meta name="theme-color" content="#111827" />
+    <script>
+      window.addEventListener(
+        'load',
+        () => {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker
+              .register('./calendrier-sw.js')
+              .catch((error) => console.warn('Service worker du chalet indisponible', error));
+          }
+        },
+        { once: true }
+      );
+    </script>
+    <style>
+      @font-face {
+        font-family: Fraunces;
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url(medias/polices/fraunces-600.woff2) format('woff2');
+      }
+      :root {
+        color-scheme: light;
+        --ink: #302c25;
+        --muted: #63584b;
+        --line: #e0d5c6;
+        --paper: #f7f2ea;
+        --red: #914b41;
+      }
+      :root {
+        --cursor-arrow: url('medias/curseurs/arrow.png') 2 2, default;
+        --cursor-point: url('medias/curseurs/point.png') 4 5, pointer;
+        --cursor-press: url('medias/curseurs/press.png') 4 6, pointer;
+        --cursor-grab: url('medias/curseurs/grab.png') 23 24, grab;
+        --cursor-grabbing: url('medias/curseurs/grabbing.png') 23 24, grabbing;
+        --cursor-locked: url('medias/curseurs/locked.png') 4 5, not-allowed;
+        --cursor-moon: url('medias/curseurs/moon.png') 24 24, crosshair;
+      }
+      @media (any-pointer: fine) {
+        html,
+        canvas[data-scene-cursor='default'],
+        button:disabled {
+          cursor: var(--cursor-arrow, default);
+        }
+        button:not(:disabled),
+        #chalet-snow-signature,
+        canvas[data-scene-cursor='pointer'] {
+          cursor: var(--cursor-point, pointer);
+        }
+        button:not(:disabled):active,
+        #chalet-snow-signature:active,
+        canvas[data-scene-cursor='pointer']:active {
+          cursor: var(--cursor-press, pointer);
+        }
+        canvas:not([data-scene-cursor]),
+        canvas[data-scene-cursor='grab'],
+        .remote-viewport,
+        #sticker-rotate {
+          cursor: var(--cursor-grab, grab);
+        }
+        canvas:not([data-scene-cursor]):active,
+        canvas[data-scene-cursor='grab']:active,
+        canvas[data-scene-cursor='grabbing'],
+        .remote-viewport:active,
+        #sticker-rotate:active {
+          cursor: var(--cursor-grabbing, grabbing);
+        }
+        canvas[data-scene-cursor='not-allowed'] {
+          cursor: var(--cursor-locked, not-allowed);
+        }
+        button.sky-moon-action:not(:disabled) {
+          cursor: var(--cursor-moon, crosshair);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eee7db;
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1440px;
+        margin: auto;
+        padding: clamp(12px, 2.5vw, 34px);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 18px;
+      }
+      .stage {
+        transition: background-color 0.22s;
+        position: relative;
+        min-width: 0;
+        overflow: hidden;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: radial-gradient(ellipse at 50% 42%, #fffdfa 8%, #f5eee3 67%, #e8ddce);
+      }
+      .layout:not(.inspecting) .stage {
+        --night-horizon: #131b30;
+        background:
+          radial-gradient(ellipse at 50% 100%, var(--night-horizon), transparent 72%),
+          linear-gradient(#030409, #080c1a);
+      }
+      .night-sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.89;
+        pointer-events: none;
+      }
+      .layout.inspecting .night-sky {
+        display: none;
+      }
+      .layout.examining-vhs .stage {
+        background: radial-gradient(ellipse at 50% 48%, #747478, #444448);
+      }
+      .layout.examining-vhs .sky-moon,
+      .layout.inspecting .sky-moon,
+      .layout.examining-vhs .sky-moon-action,
+      .layout.inspecting .sky-moon-action,
+      .layout.examining-vhs .night-sky,
+      .layout.examining-vhs #broadcast-cover,
+      .layout.examining-vhs #advent-notice,
+      .layout.examining-vhs #tv-remote,
+      .layout.examining-vhs .toolbar {
+        display: none;
+      }
+      .sky-moon,
+      .sky-moon-action {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--moon-size);
+        aspect-ratio: 1;
+        transform: translate(var(--moon-x), var(--moon-y)) translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .sky-moon-action {
+        z-index: 2;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      .sky-moon-action:focus-visible {
+        outline: 2px solid #e0e8ee;
+        outline-offset: 4px;
+      }
+      .sky-moon::before,
+      .sky-moon::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+      }
+      .sky-moon::before {
+        inset: -85%;
+        background: radial-gradient(circle, #52689635, transparent 66%);
+      }
+      .sky-moon::after {
+        inset: 0;
+        background: #e0e8ee;
+        opacity: 0.8;
+        mask: radial-gradient(circle at 67% 30%, transparent 53%, #000 55%);
+      }
+      .scene-viewport {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      #enable-tilt {
+        position: absolute;
+        left: max(12px, env(safe-area-inset-left));
+        bottom: 12px;
+        z-index: 4;
+        font-size: 13px;
+      }
+      .layout.inspecting #enable-tilt,
+      .layout.examining-vhs #enable-tilt {
+        display: none;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: min(79svh, 880px);
+        min-height: 420px;
+        touch-action: none;
+        cursor: grab;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        padding: 4px 6px;
+        padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+        background: #151c2e;
+        border-top: 1px solid #ffffff20;
+      }
+      .toolbar[hidden] {
+        display: none;
+      }
+      .toolbar-actions {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        gap: 4px;
+        overflow-x: auto;
+        padding: 1px;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #65728a transparent;
+      }
+      .toolbar button {
+        flex: none;
+        min-height: 30px;
+        padding: 3px 8px;
+        border: 1px solid #586478;
+        border-radius: 5px;
+        color: #f5efdf;
+        background: #273247;
+        font-size: 12px;
+        line-height: 1.15;
+        white-space: nowrap;
+      }
+      .toolbar button:hover,
+      .toolbar button:focus-visible {
+        background: #394861;
+      }
+      .toolbar button:focus-visible {
+        outline: 2px solid #f1ca77;
+        outline-offset: -3px;
+      }
+      .toolbar button:disabled {
+        opacity: 0.58;
+      }
+      .toolbar #close-debug-toolbar {
+        min-width: 30px;
+        padding: 0;
+        font-size: 20px;
+      }
+      @media (any-pointer: coarse) {
+        .toolbar button,
+        .toolbar #close-debug-toolbar {
+          min-height: 44px;
+          min-width: 44px;
+        }
+      }
+      #sticker-sheet {
+        box-sizing: border-box;
+        width: min(960px, calc(100% - 24px));
+        max-height: calc(100svh - 24px);
+        padding: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid #c9b8a3;
+        border-radius: 12px;
+        background: #fbf5e9;
+        color: #392a24;
+      }
+      #sticker-sheet::backdrop {
+        background: #090b13b8;
+      }
+      #sticker-sheet header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 20px 12px;
+        background: #fbf5e9;
+        border-bottom: 1px solid #ded0bf;
+      }
+      #sticker-sheet h2 {
+        margin: 0;
+      }
+      #sticker-sheet form {
+        margin: 0;
+      }
+      .sticker-sheet-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+        gap: 16px;
+        padding: 16px 20px 20px;
+      }
+      .sticker-sheet-grid figure {
+        margin: 0;
+      }
+      .sticker-sheet-grid svg {
+        display: block;
+        width: 100%;
+        border-radius: 5px;
+        background: #e8ddcf;
+      }
+      .sticker-sheet-grid text {
+        font:
+          16px Georgia,
+          serif;
+        fill: #87352e;
+      }
+      .sticker-sheet-grid figcaption {
+        line-height: 1.25;
+        margin-top: 7px;
+      }
+      @media (max-width: 560px) {
+        #sticker-sheet header {
+          padding: 12px 14px 10px;
+        }
+        #sticker-sheet h2 {
+          font-size: 20px;
+        }
+        .sticker-sheet-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          padding: 12px 14px 16px;
+        }
+      }
+      .panel {
+        padding: 19px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        align-self: start;
+      }
+      h2 {
+        font:
+          25px Georgia,
+          serif;
+        margin: 0 0 12px;
+      }
+      p {
+        color: var(--muted);
+      }
+      .remote-viewport {
+        perspective: 900px;
+        width: 100%;
+        display: grid;
+        place-items: center;
+        padding: 12px 0 16px;
+        touch-action: none;
+        position: relative;
+        background: radial-gradient(ellipse, #43383027, transparent 70%) center bottom
+          var(--shadow-baseline, 13px) / var(--shadow-width, 66%) 18px no-repeat;
+      }
+      .remote-viewport.magnified {
+        --remote-scale: 1.23;
+        padding-top: 62px;
+        padding-bottom: 66px;
+      }
+      .remote-viewport:focus-visible {
+        outline: 2px solid #805738;
+        outline-offset: 3px;
+        border-radius: 10px;
+      }
+      #tv-remote.returning .remote-viewport {
+        outline: none;
+      }
+      #remote-grip,
+      #remote-store {
+        position: absolute;
+        z-index: 1;
+        top: -23px;
+        left: calc(50% + 20px);
+        transform: translateX(-50%);
+        width: 38px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #e8dfcc;
+        opacity: 0.72;
+      }
+      #remote-grip::after,
+      #remote-store::after {
+        content: '';
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        width: 12px;
+        height: 7px;
+        background: currentColor;
+        clip-path: polygon(0 18%, 11% 0, 50% 76%, 89% 0, 100% 18%, 50% 100%);
+        transform: translateX(-50%);
+      }
+      #remote-store {
+        left: calc(50% - 20px);
+      }
+      #tv-remote.tucked #remote-grip {
+        top: 0;
+        left: 50%;
+      }
+      #tv-remote.tucked #remote-store {
+        display: none;
+      }
+      #remote-store::after,
+      #tv-remote.tucked #remote-grip::after {
+        transform: translateX(-50%) rotate(180deg);
+      }
+      #tv-remote.returning :is(#remote-grip, #remote-store) {
+        visibility: hidden;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        #remote-orbit::before {
+          content: '';
+          position: absolute;
+          inset: -25px 0 auto;
+          height: 26px;
+        }
+        #remote-orbit:not(:hover) :is(#remote-grip, #remote-store):not(:focus-visible) {
+          opacity: 0;
+          pointer-events: none;
+        }
+      }
+      .remote-shell {
+        position: relative;
+        width: 145px;
+        aspect-ratio: 1/3.05;
+        transform-style: preserve-3d;
+        transform: scale(var(--remote-scale, 1)) rotateX(var(--pitch, 7deg)) rotateY(var(--yaw, -14deg));
+        transition: transform 0.42s cubic-bezier(0.24, 0.72, 0.3, 1);
+        pointer-events: none;
+      }
+      .remote-shell[data-dragging] {
+        transition: none;
+      }
+      .remote-face,
+      .remote-back,
+      #remote-keys {
+        position: absolute;
+        inset: 0;
+        transform-origin: center;
+      }
+      #remote-volume {
+        position: absolute;
+        inset: -90px -120px;
+        width: calc(100% + 240px);
+        height: calc(100% + 180px);
+        min-height: 0;
+        pointer-events: none;
+      }
+      .remote-face,
+      .remote-back {
+        clip-path: var(--outline);
+        backface-visibility: hidden;
+      }
+      .remote-shell[data-view='front'] .remote-back,
+      .remote-shell[data-view='back'] :is(.remote-face, #remote-keys) {
+        visibility: hidden;
+      }
+      .remote-face {
+        transform: translateZ(14px) scale(0.955);
+        box-shadow: inset 0 1px 2px #ffffff2c;
+      }
+      .remote-face::before {
+        content: '';
+        position: absolute;
+        inset: 2.45% 5.7% 15%;
+        border: 1px solid #191a1c;
+        border-radius: 15% 15% 45% 45% / 5% 5% 9% 9%;
+        box-shadow: inset 0 1px #ffffff18;
+      }
+      .remote-face::after {
+        content: '';
+        position: absolute;
+        top: 65%;
+        left: 12%;
+        width: 76%;
+        height: 13%;
+        border-radius: 9px;
+        background: linear-gradient(142deg, #292b2f84, #36383c45);
+        box-shadow: inset 0 1px 3px #12131638;
+      }
+      .remote-brand {
+        position: absolute;
+        z-index: 1;
+        top: 88%;
+        left: 50%;
+        width: 57px;
+        height: 11.4px;
+        transform: translateX(-50%);
+        fill: #d2d0cb;
+      }
+      .remote-back {
+        transform: translateZ(-17px) rotateY(180deg) scale(0.92);
+        background: linear-gradient(107deg, #222326, #3a3c40 51%, #232426);
+        box-shadow: inset 0 1px 3px #ffffff1c;
+      }
+      .remote-battery {
+        position: absolute;
+        inset: 57% 12% 7%;
+        border: 1px solid #141517;
+        border-radius: 7px 7px 36% 36% / 7% 7% 19% 19%;
+        box-shadow:
+          inset 0 1px #ffffff28,
+          inset 0 -3px 3px #10111370;
+        background: linear-gradient(105deg, #292b2e, #36383b 56%, #26282a);
+      }
+      .remote-battery::before {
+        content: '';
+        position: absolute;
+        top: 13%;
+        left: 37%;
+        width: 26%;
+        height: 11%;
+        background: repeating-linear-gradient(#1b1c1e 0 1px, #494b4f 1px 2px, transparent 2px 5px);
+      }
+      .remote-battery::after {
+        content: '';
+        position: absolute;
+        bottom: 9%;
+        left: 44%;
+        width: 12%;
+        height: 3%;
+        border-radius: 3px;
+        background: #1b1c1e;
+        box-shadow: 0 1px #ffffff19;
+      }
+      .remote-screws {
+        position: absolute;
+        inset: 8% 16%;
+        background:
+          radial-gradient(circle at 6% 2%, #161719 2px, transparent 3px),
+          radial-gradient(circle at 94% 2%, #161719 2px, transparent 3px),
+          radial-gradient(circle at 6% 98%, #161719 2px, transparent 3px),
+          radial-gradient(circle at 94% 98%, #161719 2px, transparent 3px);
+      }
+      #remote-keys {
+        transform: translateZ(15px);
+        transform-style: preserve-3d;
+        pointer-events: none;
+        backface-visibility: hidden;
+      }
+      #remote-keys button {
+        backface-visibility: hidden;
+        pointer-events: auto;
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: 15.5%;
+        height: 4.5%;
+        transform: translate(-50%, -50%) translateZ(4.8px);
+        padding: 0;
+        border-radius: 50% / 48%;
+        border: 0;
+        color: #f5f4ee;
+        background: transparent;
+        box-shadow: none;
+        font: 600 9px system-ui;
+        line-height: 1;
+      }
+      #remote-keys:not([inert]) button:not(:disabled):hover {
+        outline: 1px solid #e5ddc58a;
+        outline-offset: 1px;
+      }
+      #remote-keys button:active,
+      #remote-keys .remote-red:active {
+        transform: translate(-50%, -50%) translateZ(4.5px);
+        background: #0003;
+      }
+      #remote-keys button:disabled {
+        color: #c8c9c9;
+      }
+      #remote-keys .remote-direction {
+        width: 17%;
+        height: 5.6%;
+        border-radius: 26%;
+        transform: translate(-50%, -50%) translateZ(4.8px) rotate(45deg);
+      }
+      .remote-brand,
+      .remote-legend,
+      #remote-keys button[data-caption]::after {
+        opacity: var(--ink-opacity, 1);
+      }
+      .remote-direction .remote-legend {
+        display: block;
+        transform: rotate(-45deg);
+      }
+      #remote-keys .remote-direction:active {
+        transform: translate(-50%, -50%) translateZ(4.5px) rotate(45deg);
+      }
+      #remote-keys button[data-caption]::after {
+        content: attr(data-caption);
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        margin-top: calc(var(--remote-body-width) * 3.05 * var(--caption-offset));
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        font: 600 6px system-ui;
+        letter-spacing: 0.02em;
+        color: #d1d0ca;
+        white-space: nowrap;
+      }
+      .remote-views {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .remote-views button {
+        font-size: 12px;
+        padding: 3px 7px;
+      }
+      .remote-views button[aria-pressed='true'] {
+        background: #e9dfcf;
+        border-color: #a89072;
+      }
+      .remote-hint {
+        font-size: 11px;
+        text-align: center;
+        margin: 4px 0 8px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .remote-shell {
+          transition: none;
+        }
+      }
+      #tv-readout {
+        display: block;
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+        margin: 0 0 12px;
+        min-height: 2.6em;
+      }
+      #tape-actions:not([hidden]) {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        padding: 0 14px 10px;
+      }
+      #demo-tape {
+        background: #eed7c2;
+        border-color: #a56d53;
+      }
+      #demo-tape:disabled {
+        opacity: 0.65;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 5px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #d3c3b0;
+        border-radius: 7px;
+        background: #fffaf3;
+        padding: 6px 8px;
+      }
+      button:hover {
+        border-color: var(--red);
+      }
+      button:focus-visible {
+        outline: 2px solid #805738;
+        outline-offset: 2px;
+      }
+      .grid button {
+        aspect-ratio: 1;
+        padding: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .grid button[aria-pressed='true'] {
+        color: #fff;
+        background: var(--red);
+        border-color: var(--red);
+      }
+      #status {
+        font-size: 13px;
+        margin: 12px 0;
+        color: var(--muted);
+        min-height: 20px;
+      }
+      .hint {
+        font-size: 13px;
+        margin: 14px 0 0;
+      }
+      #close {
+        width: 100%;
+      }
+      #broadcast {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #broadcast[hidden].projected {
+        display: block;
+      }
+      #broadcast.off-axis {
+        visibility: hidden;
+      }
+      .scene-viewport #broadcast {
+        mask: url(#broadcast-garland-mask);
+      }
+      #broadcast-cover {
+        position: absolute;
+        inset: 0;
+        display: none;
+        background: #14202a;
+        pointer-events: none;
+      }
+      #broadcast[hidden].projected #broadcast-cover {
+        display: block;
+      }
+      #broadcast-surface {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 480px;
+        height: 360px;
+        transform-origin: 0 0;
+        background: #10151b;
+      }
+      #broadcast-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 480px;
+        height: 360px;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      #broadcast-crop {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      /* Crop the margins of the source inside the rounded CRT aperture. */
+      #broadcast-crop iframe {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: block;
+        width: 114%;
+        height: 240%;
+        transform: translate(-50%, -50%);
+        border: 0;
+        pointer-events: none;
+      }
+      #broadcast[data-layout-sized-picture] #broadcast-crop iframe {
+        top: calc(-70% + var(--search-y, 0px));
+        left: calc(-7% + var(--search-x, 0px));
+        transform: none;
+        translate: none;
+        filter: none;
+      }
+      #broadcast[data-layout-sized-picture]:not([data-live='4']) #broadcast-crop::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        backdrop-filter: var(--tube-video-filter, none);
+      }
+      #broadcast #broadcast-crop iframe#live-tv-player {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: none;
+      }
+      #broadcast-optics,
+      #broadcast-osd,
+      #broadcast-raster,
+      #broadcast-interference {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+      }
+      #broadcast-optics {
+        z-index: 4;
+        pointer-events: none;
+      }
+      #broadcast-osd {
+        z-index: 5;
+        pointer-events: none;
+      }
+      #broadcast-interlude {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        background: #142039;
+        color: #e5e9ef;
+        font: bold 24px system-ui;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      #broadcast-interlude[hidden],
+      #broadcast[data-live='4'] #broadcast-interlude {
+        display: none;
+      }
+      #broadcast-search {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #broadcast-search[hidden] {
+        display: none;
+      }
+      #broadcast-crop iframe {
+        translate: var(--search-x, 0px) var(--search-y, 0px);
+        filter: saturate(var(--search-color, 1));
+      }
+      #broadcast-overlay::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgb(255 66 68 / var(--phosphor-mask, 0)) 0 0.5px,
+            rgb(54 255 154 / var(--phosphor-mask, 0)) 0.5px 1px,
+            rgb(56 130 255 / var(--phosphor-mask, 0)) 1px 1.5px
+          ),
+          radial-gradient(ellipse, transparent 35%, #080f181c 70%, #080f1866 100%);
+      }
+      #broadcast-raster {
+        z-index: 3;
+        pointer-events: none;
+        opacity: var(--tube-raster, 0);
+      }
+      #broadcast-interference {
+        display: none;
+      }
+      #broadcast[data-live='4'] #broadcast-interference {
+        display: block;
+      }
+      #broadcast[data-crt-signal='carrier'] #live-tv-picture {
+        visibility: hidden;
+      }
+      #broadcast[hidden] #broadcast-interference {
+        display: none;
+      }
+      #live-tv-picture {
+        position: absolute;
+        inset: 0;
+      }
+      #live-tv-crop {
+        display: none;
+        position: absolute;
+        inset: 0;
+      }
+      #broadcast[data-live='4'][data-crt-signal='film'] #live-tv-crop {
+        transform: scaleY(6);
+        filter: blur(7px) opacity(0.82);
+      }
+      #broadcast[data-live='4'][data-crt-signal='film'] #live-tv-picture {
+        transform: translateX(var(--interference-shift, 0px)) scaleY(0.166667);
+      }
+      #broadcast[data-live]:not([data-live='']) #live-tv-crop {
+        display: block;
+      }
+      #broadcast[data-live]:not([data-live='']) #broadcast-crop > :not(#live-tv-crop) {
+        visibility: hidden;
+      }
+      #live-tv-logo {
+        position: absolute;
+        right: 9.375%;
+        bottom: 10.27778%;
+        width: 9.58333%;
+        height: 8.61111%;
+        object-fit: contain;
+        object-position: right bottom;
+        z-index: 2;
+        opacity: 0.88;
+      }
+      #live-tv-logo {
+        filter: var(--tube-logo-filter, none);
+      }
+      #broadcast[data-live='1'] #live-tv-logo {
+        left: 13%;
+        right: auto;
+        bottom: 14%;
+        width: 11.875%;
+        height: 6.11111%;
+        object-position: left bottom;
+      }
+      #broadcast:is([data-live='2'], [data-live='3']) #live-tv-logo {
+        right: 14%;
+        bottom: 14%;
+        width: 6.45833%;
+        height: 9.16667%;
+      }
+      #broadcast:is([data-live='5'], [data-live='6']) #live-tv-logo {
+        top: 9.16667%;
+        bottom: auto;
+        object-position: right top;
+      }
+      #broadcast[data-live='6'] #live-tv-logo {
+        width: 7.5%;
+        height: 7.5%;
+      }
+      #broadcast[data-live] #live-tv-logo[data-source-centered] {
+        top: var(--tube-logo-y);
+        left: var(--tube-logo-x);
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        object-position: center;
+      }
+      #broadcast[hidden] #live-tv-logo {
+        display: none;
+      }
+      #broadcast-status:empty {
+        display: none;
+      }
+      #broadcast-status {
+        font-size: 13px;
+      }
+      #advent-notice,
+      #tape-insert-hint,
+      #tape-repair-dialog {
+        background: #f9edd8;
+        color: #452b30;
+        border: 4px solid transparent;
+        border-image: repeating-linear-gradient(
+            120deg,
+            #ab3b3b 0 9px,
+            #f6e8d0 9px 17px,
+            #2b6955 17px 26px,
+            #f6e8d0 26px 34px
+          )
+          4;
+      }
+      #advent-notice,
+      #tape-insert-hint {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(calc(100% - 24px), 450px);
+        min-height: 39px;
+        padding: 7px 14px;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 3px 12px #09091252;
+        text-align: center;
+        font:
+          600 24px/1.25 Fraunces,
+          Georgia,
+          serif;
+        overflow-wrap: anywhere;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #advent-notice,
+        #tape-insert-hint {
+          animation: notice-slide-in 360ms cubic-bezier(0.19, 0.76, 0.28, 1) both;
+        }
+        #advent-notice[data-leaving] {
+          animation: notice-slide-out 360ms cubic-bezier(0.72, 0, 0.81, 0.24) both;
+        }
+      }
+      @keyframes notice-slide-in {
+        from {
+          transform: translate(-50%, calc(100% + 16px));
+        }
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      @keyframes notice-slide-out {
+        from {
+          transform: translateX(-50%);
+        }
+        to {
+          transform: translate(-50%, calc(100% + 16px));
+        }
+      }
+      #advent-notice:empty,
+      #tape-insert-hint[hidden],
+      #advent-notice:not(:empty) + #tape-insert-hint {
+        display: none;
+      }
+      #sticker-reveal {
+        position: absolute;
+        z-index: 3;
+        transform: translate(-50%, -50%);
+        border: 0;
+        background: transparent;
+        min-width: 44px;
+        min-height: 44px;
+      }
+      #sticker-reveal:focus-visible {
+        outline: 2px solid #fff4cd;
+        outline-offset: 4px;
+      }
+      #sticker-rotation {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        width: var(--rotation-diameter);
+        aspect-ratio: 1;
+        border: 1px dashed #fff4cd85;
+        border-radius: 50%;
+        box-sizing: border-box;
+      }
+      #sticker-rotate {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        pointer-events: auto;
+        touch-action: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        border: 1px solid #fff4cd;
+        border-radius: 50%;
+        background: #202439;
+        color: #fff4cd;
+        transform: translate(calc(-50% + var(--handle-x)), calc(-50% + var(--handle-y)));
+      }
+      #sticker-rotate::before {
+        content: '';
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      #sticker-rotate:focus-visible {
+        outline: 2px solid #fff4cd;
+        outline-offset: 3px;
+      }
+      #sticker-cut {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        width: 3px;
+        height: 60px;
+        transform: translate(-50%, -50%) rotate(27deg);
+        background: #ff715e;
+        box-shadow: 0 0 8px #ff715e;
+      }
+      #tape-latch-guide {
+        position: absolute;
+        z-index: 2;
+        width: 26px;
+        height: 26px;
+        border: 2px solid #ffdda0;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px #231a13c9;
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+      }
+      #tape-latch-guide.hovered {
+        border-color: #fff6d8;
+        box-shadow:
+          0 0 0 2px #201810,
+          0 0 12px #ffc570;
+      }
+      #sticker-preset {
+        min-width: 95px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #tape-repair-wand {
+        --wand-width: var(--wand-fit-width, 112px);
+        position: absolute;
+        z-index: 3;
+        left: var(--wand-snow-left, 0px);
+        bottom: var(--wand-snow-bottom, 9px);
+        width: var(--wand-width);
+        height: 70px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      #tape-repair-wand[hidden] {
+        display: none;
+      }
+      #tape-repair-wand:not([data-on-snow]) {
+        visibility: hidden;
+      }
+      #tape-repair-wand[data-on-snow]:not([hidden]) {
+        animation: wand-fall 0.78s both;
+      }
+      @keyframes wand-fall {
+        0% {
+          transform: translateY(calc(-100svh - 72px)) rotate(32deg);
+          animation-timing-function: cubic-bezier(0.56, 0.04, 0.83, 0.46);
+        }
+        83% {
+          transform: translate(0, 0) rotate(-4deg);
+          animation-timing-function: ease-out;
+        }
+        92% {
+          transform: translateY(-4px) rotate(1deg);
+          animation-timing-function: ease-in;
+        }
+        100% {
+          transform: translateY(0) rotate(0);
+        }
+      }
+      #tape-repair-wand:not([hidden]) .wand-shadow {
+        animation: wand-contact 0.78s;
+      }
+      @keyframes wand-contact {
+        0%,
+        78% {
+          opacity: 0;
+        }
+        86%,
+        100% {
+          opacity: 1;
+        }
+      }
+      #tape-repair-wand:focus-visible {
+        outline: 2px solid #ffe8a0;
+        outline-offset: 2px;
+        border-radius: 12px;
+      }
+      .wand-shadow {
+        position: absolute;
+        left: 10%;
+        right: 9%;
+        bottom: 16px;
+        height: 7px;
+        border-radius: 50%;
+        background: #23374c83;
+        filter: blur(3px);
+        transform: rotate(-6deg);
+        transition: opacity 0.3s;
+      }
+      .wand-body {
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        top: 38px;
+        height: 8px;
+        border-radius: 3px;
+        background:
+          linear-gradient(180deg, #ffffff22, transparent 45%, #0b102552),
+          linear-gradient(90deg, #f8f6e8 0 16%, #15161c 16% 84%, #f8f6e8 84% 100%);
+        box-shadow: 0 0.8px 1px #101d34a6;
+        transform: rotate(-11deg);
+        transition: transform 0.36s cubic-bezier(0.45, 0, 0.7, 1);
+      }
+      .wand-spark {
+        position: absolute;
+        right: -6px;
+        top: -12px;
+        color: #fff4c8;
+        font: 19px/1 serif;
+        opacity: 0;
+        text-shadow:
+          0 0 7px #f9c66c,
+          0 1px 2px #594025;
+        transform: scale(0.5);
+        transition:
+          transform 0.28s,
+          opacity 0.28s;
+      }
+      #tape-repair-wand:is(:hover, :focus-visible, :active) .wand-shadow {
+        opacity: 0.35;
+      }
+      #tape-repair-wand:is(:hover, :focus-visible, :active) .wand-body {
+        transform: translateY(-17px) rotate(-23deg);
+        transition-timing-function: cubic-bezier(0.18, 0.7, 0.35, 1);
+      }
+      #tape-repair-wand:is(:hover, :focus-visible, :active) .wand-spark {
+        transform: scale(1.13);
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #tape-repair-wand[data-on-snow]:not([hidden]),
+        #tape-repair-wand:not([hidden]) .wand-shadow {
+          animation: none;
+        }
+        #tape-repair-wand .wand-body {
+          transition: none;
+        }
+      }
+      #tape-repair-dialog {
+        width: min(440px, calc(100% - 28px));
+        padding: clamp(18px, 4vw, 32px);
+        text-align: center;
+        box-shadow: 0 14px 44px #08081165;
+      }
+      #tape-repair-dialog::backdrop {
+        background: #07091085;
+      }
+      #tape-repair-dialog h2 {
+        margin: 0 0 10px;
+        font:
+          600 26px/1.15 Fraunces,
+          Georgia,
+          serif;
+      }
+      #tape-repair-dialog p {
+        margin: 0 auto 22px;
+        max-width: 29ch;
+        color: #452b30;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      #tape-repair-dialog form {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      #tape-repair-dialog button {
+        min-width: 84px;
+        min-height: 44px;
+        padding: 6px 16px;
+        border: 1px solid #ab3b3b;
+        border-radius: 4px;
+        background: #ab3b3b;
+        color: #fff6e6;
+        font:
+          600 17px/1.2 Fraunces,
+          Georgia,
+          serif;
+      }
+      #tape-repair-dialog button:hover {
+        background: #903030;
+      }
+      #tape-repair-dialog #confirm-tape-repair {
+        background: #2b6955;
+        border-color: #2b6955;
+      }
+      #tape-repair-dialog #confirm-tape-repair:hover {
+        background: #215140;
+      }
+      #tape-repair-dialog button:focus-visible {
+        outline: 2px solid #2b6955;
+        outline-offset: 3px;
+      }
+
+      .layout.repairing-vhs #tape-repair-wand {
+        visibility: hidden;
+      }
+      #repair-performance-wand,
+      #repair-performance-star,
+      .repair-glint {
+        position: absolute;
+        z-index: 4;
+        pointer-events: none;
+        transform-origin: center;
+      }
+      #repair-performance-wand {
+        height: 8px;
+      }
+      #repair-performance-wand .wand-body {
+        inset: 0;
+        height: 100%;
+        transform: none;
+        transition: none;
+      }
+      #repair-performance-star {
+        color: #fff4c7;
+        font:
+          38px/1 Georgia,
+          serif;
+        text-shadow:
+          0 0 7px #ffe39b,
+          0 0 16px #f7a945;
+      }
+      .repair-glint {
+        left: 0;
+        top: 0;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #fff2be;
+        box-shadow: 0 0 6px #edac4d;
+      }
+      .repair-glint:nth-child(3n) {
+        background: #e4f3ff;
+        box-shadow: 0 0 5px #a7c7f2;
+      }
+      #repair-performance-wand .wand-body::after {
+        content: '';
+        position: absolute;
+        right: -1px;
+        top: 1px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fff1b7;
+        box-shadow: 0 0 9px 3px #f3ba55;
+        opacity: var(--wand-charge, 0);
+      }
+      #replay-tape-repair {
+        position: absolute;
+        z-index: 5;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        min-height: 44px;
+        padding: 6px 14px;
+        border: 1px solid #2b6955;
+        border-radius: 4px;
+        background: #2b6955;
+        color: #fff6e6;
+        font:
+          600 17px/1.2 Fraunces,
+          Georgia,
+          serif;
+        transition: opacity 0.2s;
+      }
+      #replay-tape-repair:disabled {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #replay-tape-repair {
+          transition: none;
+        }
+      }
+      #error {
+        display: none;
+        position: absolute;
+        inset: 30px;
+        color: var(--red);
+      }
+      html,
+      body {
+        overflow: hidden;
+      }
+      .readout-accessible {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      main {
+        max-width: none;
+        padding: 0;
+      }
+      .layout {
+        display: block;
+        position: relative;
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        height: 100svh;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+      }
+      .scene-viewport {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+      }
+      #view {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        min-height: 0;
+      }
+      #broadcast {
+        z-index: 1;
+      }
+      #tv-remote {
+        --remote-bottom: 52px;
+        --remote-body-width: clamp(45px, calc((100svh - 90px) / 3.05), 164px);
+        --remote-panel-width: calc(var(--remote-body-width) + 42px);
+        position: absolute;
+        z-index: 3;
+        right: calc(clamp(10px, 3vw, 38px) - var(--remote-edge-shift, 0px));
+        bottom: var(--remote-bottom);
+        width: var(--remote-panel-width);
+        padding: 0;
+        background: none;
+        border: 0;
+        overflow: visible;
+      }
+      #tv-remote .remote-shell {
+        width: var(--remote-body-width);
+      }
+      #tv-remote {
+        translate: var(--remote-suspension-x, 0px) var(--remote-suspension-y, 0px);
+        rotate: var(--remote-suspension-roll, 0deg);
+        scale: var(--remote-suspension-scale, 1);
+        transition: transform 0.58s cubic-bezier(0.2, 0.72, 0.22, 1);
+      }
+      #tv-remote.tucked {
+        --remote-peek: 61px;
+        transform: translateY(calc(100% + var(--remote-bottom) - var(--remote-peek)));
+      }
+      #tv-remote.tucked #remote-keys,
+      #tv-remote.tucked #remote-keys button {
+        pointer-events: none;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        #tv-remote.tucked:hover {
+          --remote-peek: 96px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #tv-remote {
+          transition: none;
+        }
+      }
+      #tv-remote .remote-views[hidden] {
+        display: none;
+      }
+      #remote-keys button {
+        font-size: calc(var(--remote-body-width) * 0.063);
+      }
+      #remote-keys button[data-caption]::after {
+        font-size: calc(var(--remote-body-width) * 0.039);
+        letter-spacing: -0.025em;
+      }
+      #remote-keys button[data-action='osd'] .remote-legend {
+        display: inline-block;
+        width: 0.7em;
+        height: 0.92em;
+        vertical-align: middle;
+        background: currentColor;
+        clip-path: polygon(
+          50% 0,
+          100% 31%,
+          68% 31%,
+          68% 69%,
+          100% 69%,
+          50% 100%,
+          0 69%,
+          32% 69%,
+          32% 31%,
+          0 31%
+        );
+      }
+      #remote-keys button[data-action='power'] .remote-legend {
+        display: inline-block;
+        position: relative;
+        width: 0.82em;
+        height: 0.82em;
+        vertical-align: middle;
+        color: transparent;
+      }
+      #remote-keys button[data-action='power'] .remote-legend::before,
+      #remote-keys button[data-action='power'] .remote-legend::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      #remote-keys button[data-action='power'] .remote-legend::before {
+        top: 13%;
+        width: 0.7em;
+        height: 0.7em;
+        border: 0.11em solid #f5f4ee;
+        border-top-color: transparent;
+        border-radius: 50%;
+      }
+      #remote-keys button[data-action='power'] .remote-legend::after {
+        top: 0;
+        width: 0.11em;
+        height: 0.44em;
+        background: #f5f4ee;
+        border-radius: 1px;
+      }
+      .remote-brand {
+        width: 39.3%;
+        height: auto;
+      }
+      @media (orientation: portrait) {
+        .layout {
+          --portrait-remote-width: clamp(76px, 18svh, 136px);
+          --portrait-remote-peek: 61px;
+        }
+        #tv-remote.tucked {
+          --remote-peek: var(--portrait-remote-peek);
+        }
+        #tv-remote {
+          --remote-body-width: var(--portrait-remote-width);
+          --remote-bottom: calc(var(--remote-body-width) * -1.1 - 8px);
+          left: 50%;
+          right: auto;
+          margin-left: calc(var(--remote-panel-width) / -2);
+          border: 0;
+          border-radius: 0;
+          translate: none;
+          rotate: none;
+          scale: none;
+        }
+        .layout:has(> #tv-remote:not([hidden], .tucked, .returning))
+          :is(#advent-notice:not([data-sticker-placement], [data-tape-needs-sticker])) {
+          bottom: calc(var(--portrait-remote-width) * 1.95 + 16px);
+          font-size: clamp(16px, 4.4vw, 22px);
+        }
+        .layout:has(> #tv-remote.tucked:not([hidden]))
+          :is(#advent-notice:not([data-sticker-placement], [data-tape-needs-sticker])) {
+          bottom: calc(var(--portrait-remote-peek) + 12px);
+          font-size: clamp(16px, 4.4vw, 22px);
+        }
+        #advent-notice:is([data-sticker-placement], [data-tape-needs-sticker]),
+        #tape-insert-hint {
+          top: 12px;
+          bottom: auto;
+          font-size: clamp(16px, 4.4vw, 22px);
+        }
+        #tv-remote #remote-orbit {
+          padding: 4px 0 8px;
+          background: none;
+        }
+        #remote-keys button:not(.remote-direction) {
+          width: 17%;
+          height: 4.9%;
+        }
+      }
+
+      @media (any-pointer: coarse) and (max-width: 600px), (any-pointer: coarse) and (max-height: 500px) {
+        #remote-keys button:not(.remote-direction) {
+          width: 18.3%;
+          height: 5.1%;
+        }
+      }
+      @media (any-pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+        .layout {
+          --portrait-remote-width: clamp(80px, 19.3svh, 145px);
+        }
+        #remote-keys button {
+          font-size: clamp(4.79px, 1.134svh, 8.57px);
+        }
+      }
+      #chalet-snow-signature,
+      #open-chalet-credits {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        left: 0;
+        transform-origin: 0 0;
+      }
+      #chalet-snow-signature {
+        width: 180px;
+        height: 61px;
+      }
+      #chalet-snow-signature img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        visibility: hidden;
+      }
+      #chalet-snow-signature:focus-visible {
+        outline: 3px solid #542e28;
+      }
+      #open-chalet-credits[hidden] {
+        display: none;
+      }
+      #open-chalet-credits {
+        width: 100px;
+        height: 64px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: transparent;
+      }
+      #open-chalet-credits:hover {
+        background: transparent;
+      }
+      #open-chalet-credits:focus-visible,
+      #chalet-credits :is(a, button):focus-visible {
+        outline: 2px solid #a33737;
+        outline-offset: 3px;
+      }
+      #chalet-credits {
+        box-sizing: border-box;
+        width: min(480px, calc(100% - 24px));
+        max-height: none;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+        background: transparent;
+        color: #452b30;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      #chalet-credits::backdrop {
+        background: transparent;
+      }
+      .credits-paper {
+        opacity: 0;
+      }
+      .credits-copy {
+        max-height: calc(100svh - 30px);
+        overflow: auto;
+        scrollbar-width: none;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #chalet-credits[data-moving] {
+        pointer-events: none;
+      }
+      .credit-close-accessible {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+      }
+      .credits-half {
+        padding: 14px clamp(16px, 4vw, 24px);
+      }
+      @media (any-pointer: fine) {
+        .credits-copy {
+          cursor: var(--cursor-grab, grab);
+        }
+        .credits-copy:active {
+          cursor: var(--cursor-grabbing, grabbing);
+        }
+        .credits-copy a {
+          cursor: var(--cursor-point, pointer);
+        }
+      }
+      .credits-copy:not([data-scrollable]),
+      .credits-half:first-child {
+        touch-action: none;
+      }
+      .credits-half + .credits-half {
+        border-top: 1px solid #bfab87;
+      }
+      #chalet-credits h2 {
+        margin: 0;
+        font:
+          900 10px/1.2 Arial,
+          Helvetica,
+          sans-serif;
+        letter-spacing: -0.025em;
+      }
+      .credits-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 19px;
+        white-space: nowrap;
+      }
+      .credits-brand img {
+        display: block;
+        width: clamp(78px, 27vw, 112px);
+        height: auto;
+      }
+      .credits-sounds {
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      #chalet-credits .credits-sounds h3 {
+        margin-top: 0;
+      }
+      .credits-sounds li + li {
+        margin-top: 3px;
+      }
+      #chalet-credits h3 {
+        margin: 16px 0 4px;
+        font-size: 16px;
+        text-align: center;
+      }
+      #chalet-credits p,
+      #chalet-credits ul {
+        margin: 6px 0;
+      }
+      #chalet-credits ul {
+        padding-left: 16px;
+        list-style: none;
+      }
+      #chalet-credits li {
+        position: relative;
+      }
+      .credit-bullet {
+        position: absolute;
+        left: -14px;
+        top: 0;
+      }
+      .credits-half:first-child li + li {
+        margin-top: 6px;
+      }
+      #chalet-credits a {
+        color: #75352d;
+      }
+      .credit-source {
+        font-size: 0.72em;
+        line-height: 0;
+        margin-left: 2px;
+      }
+      #chalet-credits button {
+        margin-top: 12px;
+        min-height: 44px;
+        padding: 6px 16px;
+        color: #fff6e6;
+        background: #2b6955;
+        border-color: #2b6955;
+      }
+
+      #chalet-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        background: #0b101d;
+      }
+      #chalet-loading[hidden] {
+        display: none;
+      }
+      #chalet-loading[data-leaving] {
+        animation: chalet-loading-exit 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      }
+      @keyframes chalet-loading-exit {
+        to {
+          opacity: 0;
+        }
+      }
+      .chalet-loading-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      #chalet-loading-ring {
+        width: 28px;
+        height: 28px;
+        border: 2px solid #fff2d540;
+        border-top-color: #fff2d5;
+        border-radius: 50%;
+        animation: chalet-loading-spin 0.9s linear infinite;
+      }
+      @keyframes chalet-loading-spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #chalet-loading-ring {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Le chargement bloque les interactions jusqu’au premier rendu de la scène. -->
+    <div id="chalet-loading" role="status">
+      <span id="chalet-loading-ring" aria-hidden="true"></span>
+      <span class="chalet-loading-label">Chargement du chalet</span>
+    </div>
+    <noscript
+      ><h1>Le calendrier de l’Avent VHS</h1>
+      <p>
+        Un vieux téléviseur, un magnétoscope et 24 tiroirs. Ouvre le tiroir du jour, colle un sticker magique
+        sur la VHS, puis glisse-la dans le lecteur.
+      </p>
+      <p>Active JavaScript pour ouvrir le chalet.</p>
+      <style>
+        #chalet-loading {
+          display: none;
+        }
+      </style></noscript
+    >
+    <main inert aria-busy="true">
+      <div class="layout">
+        <section class="stage" aria-label="Chalet en trois dimensions">
+          <div class="scene-viewport">
+            <span class="sky-moon" aria-hidden="true" hidden></span>
+            <button
+              type="button"
+              class="sky-moon-action"
+              aria-label="Jouer l’air de la boîte à musique"
+              hidden
+            ></button>
+            <audio id="moon-music" preload="auto" src="medias/audio/boite-a-musique-lune.mp3"></audio>
+            <svg class="night-sky" viewBox="0 0 1280 650" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="starlight">
+                  <stop stop-color="#fff7e9" />
+                  <stop offset=".20" stop-color="#dbe6ff" stop-opacity=".9" />
+                  <stop offset=".47" stop-color="#a2bbff" stop-opacity=".35" />
+                  <stop offset="1" stop-color="#a2bbff" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <g id="star-field" fill="url(#starlight)">
+                <circle cx="661" cy="331" r="4.9" opacity="0.43" />
+                <circle cx="724" cy="216" r="2.6" opacity="0.54" />
+                <circle cx="655" cy="362" r="1.5" opacity="0.47" />
+                <circle cx="718" cy="274" r="1.9" opacity="0.58" />
+                <circle cx="1074" cy="115" r="1.5" opacity="0.58" />
+                <circle cx="516" cy="200" r="1.4" opacity="0.43" />
+                <circle cx="836" cy="419" r="2.3" opacity="0.30" />
+                <circle cx="243" cy="449" r="1.8" opacity="0.47" />
+                <circle cx="1109" cy="206" r="3.8" opacity="0.62" />
+                <circle cx="1241" cy="245" r="2.5" opacity="0.59" />
+                <circle cx="1162" cy="417" r="2.5" opacity="0.38" />
+                <circle cx="764" cy="370" r="2.0" opacity="0.37" />
+                <circle cx="683" cy="321" r="2.0" opacity="0.61" />
+                <circle cx="550" cy="36" r="1.6" opacity="0.82" />
+                <circle cx="786" cy="415" r="1.4" opacity="0.43" />
+                <circle cx="317" cy="243" r="5.6" opacity="0.41" />
+                <circle cx="931" cy="447" r="1.3" opacity="0.52" />
+                <circle cx="660" cy="145" r="1.3" opacity="0.57" />
+                <circle cx="897" cy="326" r="2.2" opacity="0.41" />
+                <circle cx="72" cy="427" r="1.5" opacity="0.60" />
+                <circle cx="951" cy="469" r="1.6" opacity="0.48" />
+                <circle cx="263" cy="369" r="2.4" opacity="0.38" />
+                <circle cx="1143" cy="100" r="1.3" opacity="0.62" />
+                <circle cx="1112" cy="174" r="3.8" opacity="0.52" />
+                <circle cx="382" cy="485" r="1.7" opacity="0.32" />
+                <circle cx="1201" cy="26" r="1.7" opacity="0.41" />
+                <circle cx="550" cy="208" r="1.7" opacity="0.31" />
+                <circle cx="389" cy="283" r="2.7" opacity="0.46" />
+                <circle cx="1119" cy="180" r="1.9" opacity="0.38" />
+                <circle cx="746" cy="158" r="2.8" opacity="0.40" />
+                <circle cx="313" cy="357" r="2.2" opacity="0.41" />
+                <circle cx="268" cy="38" r="4.1" opacity="0.75" />
+                <circle cx="999" cy="171" r="2.6" opacity="0.41" />
+                <circle cx="806" cy="70" r="1.3" opacity="0.70" />
+                <circle cx="410" cy="386" r="1.3" opacity="0.46" />
+                <circle cx="605" cy="21" r="1.5" opacity="0.58" />
+                <circle cx="191" cy="393" r="1.7" opacity="0.63" />
+                <circle cx="801" cy="378" r="1.9" opacity="0.64" />
+                <circle cx="830" cy="215" r="1.7" opacity="0.42" />
+                <circle cx="858" cy="30" r="4.1" opacity="0.60" />
+                <circle cx="93" cy="296" r="1.6" opacity="0.43" />
+                <circle cx="48" cy="130" r="1.9" opacity="0.36" />
+                <circle cx="235" cy="195" r="2.6" opacity="0.50" />
+                <circle cx="140" cy="239" r="2.2" opacity="0.35" />
+                <circle cx="521" cy="321" r="2.2" opacity="0.38" />
+                <circle cx="1072" cy="329" r="1.3" opacity="0.55" />
+                <circle cx="395" cy="334" r="2.0" opacity="0.33" />
+                <circle cx="86" cy="145" r="5.3" opacity="0.53" />
+                <circle cx="658" cy="35" r="2.7" opacity="0.69" />
+                <circle cx="1086" cy="482" r="2.2" opacity="0.59" />
+                <circle cx="749" cy="350" r="2.1" opacity="0.29" />
+                <circle cx="1226" cy="410" r="2.5" opacity="0.55" />
+                <circle cx="548" cy="23" r="2.1" opacity="0.47" />
+                <circle cx="1753" cy="501" r="1.3" opacity="0.66" />
+                <circle cx="1349" cy="23" r="2.9" opacity="0.42" />
+                <circle cx="2372" cy="41" r="3.8" opacity="0.61" />
+                <circle cx="1565" cy="141" r="1.8" opacity="0.53" />
+                <circle cx="1786" cy="173" r="1.7" opacity="0.67" />
+                <circle cx="2008" cy="443" r="3.5" opacity="0.62" />
+                <circle cx="1447" cy="130" r="1.8" opacity="0.37" />
+                <circle cx="1926" cy="389" r="3.6" opacity="0.41" />
+                <circle cx="1953" cy="505" r="2.2" opacity="0.42" />
+                <circle cx="2526" cy="483" r="3.1" opacity="0.43" />
+                <circle cx="2346" cy="497" r="1.9" opacity="0.33" />
+                <circle cx="2230" cy="98" r="3.4" opacity="0.35" />
+                <circle cx="2258" cy="354" r="4.3" opacity="0.71" />
+                <circle cx="1567" cy="167" r="4.4" opacity="0.55" />
+                <circle cx="1903" cy="19" r="2.4" opacity="0.65" />
+                <circle cx="2027" cy="309" r="2.1" opacity="0.29" />
+                <circle cx="1931" cy="470" r="3.2" opacity="0.34" />
+                <circle cx="2073" cy="195" r="3.0" opacity="0.54" />
+                <circle cx="1341" cy="163" r="3.7" opacity="0.65" />
+                <circle cx="1532" cy="315" r="3.9" opacity="0.58" />
+                <circle cx="2215" cy="58" r="1.8" opacity="0.63" />
+                <circle cx="1686" cy="398" r="3.3" opacity="0.56" />
+                <circle cx="2524" cy="488" r="1.4" opacity="0.41" />
+                <circle cx="1551" cy="148" r="3.8" opacity="0.58" />
+                <circle cx="1480" cy="446" r="3.1" opacity="0.47" />
+                <circle cx="1976" cy="117" r="2.7" opacity="0.58" />
+                <circle cx="2460" cy="263" r="3.8" opacity="0.28" />
+                <circle cx="2191" cy="304" r="3.3" opacity="0.59" />
+                <circle cx="1769" cy="97" r="2.5" opacity="0.51" />
+                <circle cx="2160" cy="76" r="3.3" opacity="0.52" />
+                <circle cx="2235" cy="299" r="2.5" opacity="0.67" />
+                <circle cx="2170" cy="486" r="2.5" opacity="0.29" />
+                <circle cx="1886" cy="48" r="1.5" opacity="0.32" />
+                <circle cx="2517" cy="163" r="2.8" opacity="0.34" />
+                <circle cx="1901" cy="272" r="2.4" opacity="0.52" />
+                <circle cx="2465" cy="325" r="2.0" opacity="0.62" />
+                <circle cx="2008" cy="177" r="2.2" opacity="0.59" />
+                <circle cx="1458" cy="142" r="3.0" opacity="0.68" />
+                <circle cx="2309" cy="56" r="2.2" opacity="0.38" />
+                <circle cx="2499" cy="213" r="1.9" opacity="0.44" />
+                <circle cx="2440" cy="275" r="3.3" opacity="0.30" />
+                <circle cx="1881" cy="430" r="3.1" opacity="0.41" />
+                <circle cx="1549" cy="491" r="4.1" opacity="0.48" />
+                <circle cx="1682" cy="13" r="4.0" opacity="0.50" />
+                <circle cx="1296" cy="85" r="3.4" opacity="0.36" />
+                <circle cx="1920" cy="226" r="4.0" opacity="0.64" />
+                <circle cx="1984" cy="91" r="2.9" opacity="0.70" />
+                <circle cx="1950" cy="107" r="3.0" opacity="0.43" />
+                <circle cx="2028" cy="129" r="2.4" opacity="0.54" />
+                <circle cx="2402" cy="15" r="1.7" opacity="0.63" />
+                <circle cx="1668" cy="17" r="1.8" opacity="0.35" />
+                <circle cx="2237" cy="318" r="3.5" opacity="0.69" />
+                <circle cx="2150" cy="31" r="1.6" opacity="0.55" />
+                <circle cx="1380" cy="461" r="3.1" opacity="0.59" />
+                <circle cx="1719" cy="169" r="3.3" opacity="0.43" />
+                <circle cx="1491" cy="346" r="3.2" opacity="0.32" />
+              </g>
+            </svg>
+            <canvas
+              id="view"
+              tabindex="0"
+              aria-label="Vue 3D du calendrier. Clique sur la vitre ou appuie sur Entrée pour la tapoter."
+            ></canvas>
+            <!-- Logo par Arnaud, adapté pour la neige sous MPL-2.0. Source et licence dans les crédits. -->
+            <a
+              id="chalet-snow-signature"
+              aria-label="arnaud.cool"
+              href="https://arnaud.cool/"
+              target="_blank"
+              rel="noopener"
+              hidden
+              ><img width="180" height="61" alt="arnaud.cool" src="medias/logos/signature-neige.svg"
+            /></a>
+            <button
+              id="open-chalet-credits"
+              type="button"
+              aria-label="Crédits"
+              aria-haspopup="dialog"
+              hidden
+            ></button>
+            <div id="tape-latch-guide" hidden aria-hidden="true"></div>
+            <!-- Le masque laisse la guirlande 3D passer devant l’image du tube. -->
+            <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+              <defs>
+                <mask
+                  id="broadcast-garland-mask"
+                  maskUnits="objectBoundingBox"
+                  maskContentUnits="userSpaceOnUse"
+                >
+                  <rect width="100000" height="100000" fill="white" />
+                  <path id="broadcast-garland-cutout" fill="black" />
+                </mask>
+              </defs>
+            </svg>
+            <div id="broadcast" hidden aria-hidden="true">
+              <div id="broadcast-surface">
+                <div id="broadcast-crop" inert>
+                  <div id="advent-player"></div>
+                  <div id="live-tv-crop">
+                    <div id="live-tv-picture"><div id="live-tv-player"></div></div>
+                  </div>
+                </div>
+                <div id="broadcast-cover"></div>
+                <div id="broadcast-interlude" hidden>Interlude</div>
+                <canvas id="broadcast-search" width="384" height="288" aria-hidden="true" hidden></canvas
+                ><canvas id="broadcast-interference" width="240" height="288"></canvas>
+              </div>
+              <!-- Le logo passe sous la trame du tube. Les indications du poste restent au-dessus. -->
+              <div id="broadcast-overlay">
+                <img id="live-tv-logo" alt="" hidden /><canvas
+                  id="broadcast-raster"
+                  width="960"
+                  height="720"
+                ></canvas
+                ><canvas id="broadcast-optics" width="48" height="36"></canvas
+                ><canvas id="broadcast-osd" width="320" height="240"></canvas>
+              </div>
+            </div>
+            <button id="enable-tilt" type="button" hidden>Activer la vue par inclinaison</button>
+            <button
+              id="tape-repair-wand"
+              type="button"
+              aria-label="Baguette magique pour réparer la VHS"
+              aria-haspopup="dialog"
+              hidden
+            >
+              <span class="wand-shadow" aria-hidden="true"></span>
+              <span class="wand-body" aria-hidden="true"><span class="wand-spark">✦</span></span>
+            </button>
+            <span id="repair-performance-wand" aria-hidden="true" hidden
+              ><span class="wand-body"></span
+            ></span>
+            <span id="repair-performance-star" aria-hidden="true" hidden>✦</span>
+            <div id="repair-glints" aria-hidden="true"></div>
+            <button id="replay-tape-repair" type="button" hidden>Rejouer la réparation</button>
+            <output id="advent-notice" role="status"></output>
+            <span id="tape-insert-hint" hidden data-chalet-message="insert-hint"
+              >Touche la cassette pour l’insérer.</span
+            >
+          </div>
+          <button id="sticker-reveal" type="button" aria-label="Prendre l’autocollant" hidden></button>
+          <div id="sticker-rotation" hidden>
+            <button
+              id="sticker-rotate"
+              type="button"
+              aria-label="Tourner l’autocollant"
+              title="Fais glisser la poignée autour de l’autocollant ou utilise les flèches"
+            ></button>
+          </div>
+          <span id="sticker-cut" aria-hidden="true" hidden></span>
+          <p id="error" role="alert">La vue 3D nécessite un navigateur avec WebGL activé.</p>
+          <div id="tape-actions" hidden>
+            <button id="demo-tape" type="button">Insérer une cassette de démo</button>
+            <button id="remove-tape" type="button" hidden>Retirer la cassette</button>
+          </div>
+          <div class="toolbar" hidden>
+            <div class="toolbar-actions">
+              <button id="advent-mode">Mode calendrier</button>
+              <button id="sticker-preset" type="button" hidden>Stickers · 0</button>
+              <button id="restore-tape-programme" type="button" disabled>Restaurer la VHS</button>
+              <button id="reset-episode-progress" type="button">Réinitialiser la progression vidéo</button>
+              <button id="reset-chalet" type="button">Réinitialisation globale</button>
+              <button id="restore-erase-tab" type="button" disabled>Restaurer la languette VHS</button>
+              <button id="inspect" aria-pressed="false">Examiner le téléviseur</button>
+              <button id="show-sticker-sheet" aria-haspopup="dialog">Planche d’autocollants</button>
+              <button id="open-sound-editor" type="button">Bruitages</button>
+              <button id="open-message-editor" type="button">Messages</button>
+              <button id="side" hidden>Voir de profil</button>
+              <button id="rear" hidden>Voir l’arrière</button>
+            </div>
+            <button
+              id="close-debug-toolbar"
+              type="button"
+              aria-label="Fermer la barre de dev"
+              title="Fermer la barre de dev"
+            >
+              ×
+            </button>
+          </div>
+        </section>
+        <dialog id="chalet-credits" aria-label="Crédits">
+          <div class="credits-paper">
+            <div class="credits-copy">
+              <section class="credits-half">
+                <h2 id="chalet-credits-title" class="credits-brand" tabindex="-1" autofocus>
+                  <span>UNE CRÉATION</span>
+                  <a href="https://arnaud.cool/" target="_blank" rel="noopener"
+                    ><img alt="arnaud.cool" width="561" height="190" src="medias/logos/signature-credits.svg"
+                  /></a>
+                </h2>
+                <h3>Le calendrier de l’Avent</h3>
+                <ul role="list">
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>VHS produite et distribuée par Œil
+                    pour œil à Firminy<sup class="credit-source"
+                      ><a
+                        href="https://catalogue.bnf.fr/ark:/12148/cb383601177"
+                        aria-label="Source 1, notice de la BnF"
+                        >[1]</a
+                      ></sup
+                    >.<br />© 1996 A. Brescia, Éditions Vidéo Fil à Film<sup class="credit-source"
+                      ><a
+                        href="https://www.youtube.com/watch?v=KfVBx8Y4hE8&amp;t=157s"
+                        aria-label="Source 2, carton de fin de la VHS"
+                        >[2]</a
+                      ></sup
+                    >.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Merci à
+                    <a href="https://www.youtube.com/@nimportequoi-mkv"
+                      >Je me torche avec les droits d’auteurs</a
+                    >
+                    pour la numérisation et la mise en ligne de la VHS.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Dessins sur la cassette par
+                    Marie-Laure Dupont.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Police&nbsp;: Fraunces (<a
+                      href="medias/polices/fraunces-OFL.txt"
+                      target="_blank"
+                      rel="noopener"
+                      >SIL OFL 1.1</a
+                    >).
+                  </li>
+                </ul>
+                <h3>Télévision</h3>
+                <ul role="list">
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span
+                    ><a
+                      href="https://www.youtube.com/playlist?list=PLeNN77-5WJgK-yrfgRVLtyZKKhoJaLY9c"
+                      target="_blank"
+                      rel="noopener"
+                      >Playlist de films de Noël</a
+                    >
+                    par
+                    <a href="https://www.youtube.com/@SuzanneDeborahJennings" target="_blank" rel="noopener"
+                      >Suzanne Deborah Jennings</a
+                    >.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span
+                    ><a href="credits/pages-de-pub.html" target="_blank" rel="noopener"
+                      >Archives des pages de pub par chaîne</a
+                    >.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span
+                    ><a href="credits/programmes.html" target="_blank" rel="noopener"
+                      >Archives des programmes par chaîne</a
+                    >.
+                  </li>
+                </ul>
+              </section>
+              <section class="credits-half credits-sounds">
+                <h3>Bruitages</h3>
+                <ul role="list">
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Téléviseur, vitre et neige ·
+                    <a href="https://freesound.org/s/693860/">Fission9</a>,
+                    <a href="https://freesound.org/s/658607/">bpwebster</a> et
+                    <a href="https://freesound.org/s/116395/">DiArchangeli</a>.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Mécanique VHS ·
+                    <a href="https://bigsoundbank.com/vhs-player-s2688.html">Pierre SIBANARCO</a>,
+                    <a href="https://freesound.org/s/686167/">redpanda69</a> et
+                    <a href="https://freesound.org/s/492978/">cupido-1</a>.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Tiroirs et pose sur le bois ·
+                    <a href="https://freesound.org/s/802695/">Vrymaa</a> et
+                    <a href="https://freesound.org/s/452535/">bwarpus99</a>.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Baguette magique ·
+                    <a href="https://freesound.org/s/211624/">qubodup</a>,
+                    <a href="https://freesound.org/s/167081/">Julien Matthey</a> et
+                    <a href="https://freesound.org/s/720502/">DreamArtSoundDesigners</a>.
+                  </li>
+                  <li>
+                    <span class="credit-bullet" aria-hidden="true">•</span>Volet de la VHS ·
+                    <a href="https://freesound.org/s/653234/">Metal Plastic Click Clack</a> de
+                    <a href="https://linktr.ee/gbaudio">Geoff Bremner</a> ·
+                    <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC&nbsp;BY‑NC&nbsp;4.0</a>.
+                  </li>
+                </ul>
+                <button class="credit-close-accessible" type="button">Replier les crédits</button>
+              </section>
+            </div>
+          </div>
+        </dialog>
+        <dialog
+          id="tape-repair-dialog"
+          aria-labelledby="tape-repair-title"
+          aria-describedby="tape-repair-description"
+        >
+          <h2 id="tape-repair-title" data-chalet-message="repair-title">Réparer la VHS ?</h2>
+          <p id="tape-repair-description" data-chalet-message="repair-description">
+            Veux-tu utiliser la baguette magique pour retrouver le programme original ?
+          </p>
+          <form method="dialog">
+            <button id="confirm-tape-repair" value="repair" data-chalet-message="repair-yes">Oui</button>
+            <button value="cancel" autofocus data-chalet-message="repair-no">Non</button>
+          </form>
+        </dialog>
+        <dialog id="sticker-sheet" aria-labelledby="sticker-sheet-title">
+          <header>
+            <h2 id="sticker-sheet-title">Planche d’autocollants</h2>
+            <form method="dialog"><button autofocus>Fermer</button></form>
+          </header>
+          <div id="sticker-sheet-content"></div>
+        </dialog>
+        <aside class="panel" id="drawer-panel" aria-labelledby="drawer-label" hidden>
+          <h2 id="drawer-label">Tiroirs</h2>
+          <div class="grid" id="drawers"></div>
+          <p id="status" role="status">Tous les tiroirs sont fermés.</p>
+          <button id="close">Tout fermer</button>
+          <p class="hint">
+            Clique sur un tiroir pour l’ouvrir. Fais glisser le chalet pour tourner autour. Utilise la molette
+            pour zoomer.
+          </p>
+        </aside>
+        <aside class="panel" id="tv-remote" aria-label="Télécommande" hidden>
+          <output id="tv-readout" class="readout-accessible" aria-live="polite"></output>
+          <p id="broadcast-status" class="readout-accessible" role="status"></p>
+          <output
+            id="deck-readout"
+            aria-live="off"
+            aria-label="Afficheur en façade"
+            style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)"
+          ></output>
+          <div
+            class="remote-viewport"
+            id="remote-orbit"
+            tabindex="0"
+            role="group"
+            aria-label="Orienter la télécommande en 3D"
+            aria-describedby="remote-orbit-help"
+          >
+            <button
+              type="button"
+              id="remote-store"
+              aria-label="Ranger la télécommande dans le meuble"
+            ></button>
+            <button
+              type="button"
+              id="remote-grip"
+              aria-label="Escamoter la télécommande"
+              aria-controls="remote-keys"
+              aria-expanded="true"
+            ></button>
+            <canvas id="remote-volume" aria-hidden="true"></canvas>
+            <div class="remote-shell" id="remote-shell" data-view="front">
+              <div class="remote-face" aria-hidden="true">
+                <svg class="remote-brand" viewBox="0 0 800 160">
+                  <polygon
+                    points="0.000,36.654 0.000,2.786 10.183,2.622 18.793,2.464 26.021,2.316 32.060,2.180 37.099,2.060 41.332,1.959 44.950,1.879 48.143,1.824 51.105,1.796 54.026,1.800 57.097,1.838 60.511,1.912 65.933,2.174 71.003,2.671 75.737,3.394 80.154,4.336 84.271,5.488 88.106,6.841 91.676,8.388 95.000,10.120 98.096,12.028 100.980,14.105 103.670,16.342 106.185,18.731 108.483,21.208 110.681,23.899 112.758,26.808 114.693,29.940 116.467,33.302 118.058,36.899 119.448,40.735 120.615,44.817 121.538,49.149 122.199,53.737 122.575,58.587 122.648,63.704 122.421,67.360 121.756,72.109 120.514,77.693 118.560,83.855 115.756,90.338 111.966,96.884 107.054,103.236 100.882,109.136 93.315,114.328 84.214,118.553 73.444,121.554 60.868,123.075 59.129,123.195 57.110,123.277 54.855,123.328 52.408,123.352 49.812,123.357 47.111,123.348 44.350,123.332 41.572,123.314 38.822,123.302 36.142,123.301 33.576,123.318 31.170,123.358 39.878,88.610 45.138,88.876 50.173,88.768 54.941,88.269 59.403,87.362 63.518,86.030 67.244,84.255 70.543,82.021 73.373,79.309 75.694,76.103 77.465,72.386 78.646,68.139 79.196,63.346 79.015,57.973 78.024,53.232 76.299,49.105 73.912,45.577 70.938,42.630 67.450,40.248 63.521,38.415 59.226,37.115 54.639,36.330 49.833,36.045 44.882,36.242 39.860,36.906"
+                  />
+                  <polygon points="0.000,32.065 39.860,32.065 39.860,156.105 0.000,156.105" />
+                  <polygon
+                    points="181.926,59.922 224.823,59.922 224.811,2.928 264.653,2.928 264.653,156.136 224.823,156.136 224.823,94.628 181.926,94.628 181.920,156.136 142.036,156.136 142.036,2.928 181.920,2.928"
+                  />
+                  <polygon points="302.178,2.928 342.044,2.928 342.044,156.136 302.178,156.136" />
+                  <polygon
+                    points="419.437,121.351 460.542,121.351 460.542,156.124 379.558,156.136 379.558,2.928 419.437,2.928"
+                  />
+                  <polygon points="480.311,2.928 520.184,2.928 520.184,156.136 480.311,156.136" />
+                  <polygon
+                    points="558.091,36.654 558.091,2.786 568.274,2.622 576.884,2.464 584.112,2.316 590.151,2.180 595.190,2.060 599.423,1.959 603.041,1.879 606.234,1.824 609.196,1.796 612.117,1.800 615.188,1.838 618.602,1.912 624.024,2.174 629.094,2.671 633.828,3.394 638.245,4.336 642.362,5.488 646.197,6.841 649.767,8.388 653.091,10.120 656.187,12.028 659.071,14.105 661.761,16.342 664.276,18.731 666.574,21.208 668.772,23.899 670.849,26.808 672.784,29.940 674.558,33.302 676.149,36.899 677.539,40.735 678.706,44.817 679.629,49.149 680.290,53.737 680.666,58.587 680.739,63.704 680.512,67.360 679.847,72.109 678.605,77.693 676.651,83.855 673.847,90.338 670.057,96.884 665.145,103.236 658.973,109.136 651.406,114.328 642.305,118.553 631.535,121.554 618.959,123.075 617.220,123.195 615.201,123.277 612.946,123.328 610.499,123.352 607.903,123.357 605.202,123.348 602.441,123.332 599.663,123.314 596.913,123.302 594.233,123.301 591.667,123.318 589.261,123.358 597.969,88.610 603.229,88.876 608.264,88.768 613.032,88.269 617.494,87.362 621.609,86.030 625.335,84.255 628.634,82.021 631.464,79.309 633.785,76.103 635.556,72.386 636.737,68.139 637.287,63.346 637.106,57.973 636.115,53.232 634.390,49.105 632.003,45.577 629.029,42.630 625.541,40.248 621.612,38.415 617.317,37.115 612.730,36.330 607.924,36.045 602.973,36.242 597.951,36.906"
+                  />
+                  <polygon points="558.091,29.436 597.927,29.436 597.927,156.105 558.091,156.105" />
+                  <polygon
+                    points="741.115,56.787 773.812,68.433 778.904,70.759 783.324,73.414 787.115,76.359 790.320,79.556 792.982,82.964 795.144,86.546 796.847,90.261 798.136,94.071 799.052,97.936 799.639,101.819 799.938,105.678 799.994,109.476 799.324,117.736 797.631,125.125 795.028,131.681 791.631,137.440 787.553,142.439 782.910,146.715 777.815,150.304 772.383,153.244 766.728,155.572 760.965,157.323 755.208,158.536 749.571,159.246 743.396,159.654 737.484,159.829 731.859,159.806 726.547,159.617 721.573,159.296 716.962,158.874 712.739,158.386 708.929,157.864 705.558,157.342 702.651,156.851 700.233,156.426 698.329,156.100 698.329,118.198 703.370,119.583 708.483,120.717 713.602,121.613 718.664,122.283 723.602,122.740 728.353,122.994 732.852,123.058 737.034,122.945 740.834,122.667 744.189,122.234 747.032,121.661 749.300,120.958 750.750,120.355 752.128,119.702 753.424,118.999 754.624,118.246 755.717,117.444 756.692,116.593 757.535,115.694 758.235,114.747 758.781,113.752 759.160,112.711 759.360,111.622 759.370,110.487 759.315,109.845 759.234,109.177 759.100,108.485 758.889,107.771 758.576,107.039 758.135,106.290 757.543,105.526 756.774,104.751 755.804,103.966 754.606,103.173 753.157,102.376 751.431,101.576 721.278,90.638 716.683,88.665 712.571,86.263 708.929,83.479 705.745,80.359 703.007,76.950 700.701,73.298 698.815,69.451 697.337,65.454 696.254,61.355 695.554,57.199 695.224,53.034 695.251,48.906 696.163,40.976 698.022,33.731 700.741,27.177 704.235,21.318 708.417,16.158 713.201,11.704 718.500,7.959 724.229,4.928 730.301,2.616 736.630,1.028 743.130,0.168 749.714,0.042 751.810,0.107 754.031,0.162 756.384,0.217 758.878,0.282 761.520,0.366 764.317,0.480 767.276,0.634 770.406,0.838 773.714,1.102 777.206,1.435 780.892,1.849 784.777,2.352 784.777,39.902 780.501,38.949 776.584,38.161 772.990,37.527 769.685,37.037 766.632,36.679 763.795,36.442 761.138,36.316 758.625,36.289 756.221,36.351 753.889,36.490 751.595,36.697 749.301,36.959 746.840,37.360 744.613,37.917 742.617,38.618 740.849,39.449 739.307,40.399 737.986,41.453 736.885,42.599 736.001,43.825 735.330,45.117 734.870,46.463 734.617,47.850 734.570,49.265 734.653,49.992 734.844,50.723 735.136,51.451 735.522,52.171 735.995,52.873 736.548,53.552 737.172,54.200 737.861,54.811 738.607,55.377 739.403,55.891 740.242,56.346 741.117,56.736"
+                  />
+                </svg>
+              </div>
+              <div class="remote-back" aria-hidden="true">
+                <span class="remote-screws"></span><span class="remote-battery"></span>
+              </div>
+              <div id="remote-keys"></div>
+            </div>
+          </div>
+          <p class="remote-hint readout-accessible" id="remote-orbit-help">
+            Glisse sur les côtés pour tourner, vers le haut pour ranger et vers le bas pour escamoter. Utilise
+            aussi les flèches.
+          </p>
+          <div class="remote-views" hidden role="group" aria-label="Orientation de la télécommande">
+            <button type="button" id="remote-front" aria-pressed="true">Face</button>
+            <button type="button" id="remote-profile" aria-pressed="false">Profil</button>
+            <button type="button" id="remote-back" aria-pressed="false">Dos</button>
+            <button type="button" id="remote-zoom" aria-label="Agrandir la télécommande" aria-pressed="false">
+              Agrandir
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <!-- Charger le catalogue et les fonctions de grille avant le démarrage du chalet. -->
+    <script src="television/donnees-grille.js" defer></script>
+    <script src="television/reperes-films.js" defer></script>
+    <script src="television/grille.js" defer></script>
+    <script src="television/cadrage-programmes.js" defer></script>
+    <script src="television/videos-de-secours.js" defer></script>
+    <script type="module" src="scripts/main.js"></script>
+  </body>
+</html>

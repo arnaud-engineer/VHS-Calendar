@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 0 158 158">
+  <!-- Sapin du bureau arnaud.cool. -->
+  <g stroke="#211c17" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#91684a" d="m48 108 13 1-2 24-12-1Z"/>
+    <path fill="#bd785b" d="M34 128q19-6 38-1l-5 22q-12 6-28 0Z"/>
+    <path fill="#d99371" d="M33 125q14 5 40-1l-1 8q-18 5-38 1Z"/>
+    <path fill="#68835b" d="M53 25Q45 44 29 56q-3 6 15 3-9 16-25 25-5 6 16 4-8 12-26 22-4 5 15 7 13 2 26-3 18 8 44 0 6-2-5-8-15-10-21-20 20 4 17-2-17-15-22-25 16 2 12-3Q57 39 53 25Z"/>
+    <path fill="none" stroke="#e8c86f" d="M69 57q-15 13-34 13m-4 23q19 9 47 1"/>
+    <path fill="#e7bc60" d="m52 5 4 9 10-1-7 8 3 9-9-5-8 6 2-10-7-6 9-1Z"/>
+    <g stroke-width="1.8">
+      <path fill="#be6557" d="M49 50q-4-3-8 1-4 7 4 8 7-1 4-9Zm14 47q-6-3-9 2-3 7 5 8 8-2 4-10Z"/>
+      <path fill="#7f9ba1" d="M65 71q-5-3-8 1-4 6 3 8 8 0 5-9Z"/>
+      <path fill="#e9c568" d="M32 101q-5-3-8 2-3 6 4 7 7-1 4-9Zm48 4q-4-4-8 0-4 6 3 8 7 0 5-8Z"/>
+    </g>
+  </g>
+</svg>

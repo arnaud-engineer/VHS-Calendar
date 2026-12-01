@@ -1,0 +1,128 @@
+import { crtFill, crtWindow } from '../scene/shaders.js';
+import { clamp, cross, dot, mul, sub, unit } from '../scene/vecteurs.js';
+
+export function createBroadcastOptics({
+  tv,
+  isScrambled,
+  scene,
+  livePlayer,
+  liveProgrammePicture,
+  liveFilmLogoAnchors,
+  layoutSizedPicture,
+  pictureOverscan,
+  broadcast,
+  broadcastCrop,
+  broadcastCover,
+  opticsContext,
+  opticsLayer,
+}) {
+  let lastPictureFilter;
+  function placeLiveFilmLogo(anchor, scaleX, scaleY) {
+    const logo = document.querySelector('#live-tv-logo');
+    logo.toggleAttribute('data-source-centered', Boolean(anchor));
+    if (!anchor) return;
+    // Match YouTube's centered aspect-ratio fit inside the zoomed player.
+    const sourceWidth = Math.min(scaleX, (scaleY * anchor.aspect) / (4 / 3));
+    const sourceHeight = Math.min(scaleY, (scaleX * (4 / 3)) / anchor.aspect);
+    logo.style.setProperty('--tube-logo-x', `${50 + 100 * (anchor.x - 0.5) * sourceWidth}%`);
+    logo.style.setProperty('--tube-logo-y', `${50 + 100 * (anchor.y - 0.5) * sourceHeight}%`);
+  }
+  function stationPictureFilter(live) {
+    const standard = tv.standard || 2;
+    const scrambled = isScrambled();
+    const chroma = standard === 3 ? 0 : (tv.color / 12) * (scrambled ? 0.38 : standard === 2 ? 0.8 : 0.91);
+    // Preserve the detail of soft sources. Limit only the excess bandwidth above SD.
+    const excess = live ? clamp(1 - 576 / Math.max(576, livePlayer.sourceLines), 0, 0.85) : 0;
+    const blur = live
+      ? excess * (0.75 + (24 - tv.detail) / 45)
+      : ((24 - tv.detail) / 65 + (standard === 2 ? 0.45 : 0.35)) * (layoutSizedPicture ? 4 / 3 : 1);
+    const colorFilter = `brightness(${0.55 + 0.0375 * tv.brightness}) contrast(${0.55 + 0.0375 * tv.contrast}) saturate(${chroma})`;
+    const filter = `blur(${blur}px) ${colorFilter}`;
+    // The logo joins the signal before the CRT. Match softer sources without
+    // applying a second blur to the programme itself.
+    const logoBlur = Math.max(blur, 0.65) + Math.max(0, 576 / (livePlayer.sourceLines || 480) - 1) * 1.6;
+    const logoFilter = live ? `blur(${logoBlur.toFixed(2)}px) ${colorFilter}` : 'none';
+    const programme = livePlayer.programme;
+    const liveZoom = programme?.adPage
+      ? chaletAdPictureZoom[programme.id]
+      : programme?.isFilm
+        ? chaletFilmPictureZoom[programme.id]
+        : liveProgrammePicture()?.zoom;
+    const scaleX = live ? (liveZoom ?? 1.04) : pictureOverscan;
+    const scaleY = scaleX * (tv.widescreen ? 0.75 : 1);
+    // Size the live player to the CRT so YouTube can fit the source aspect ratio.
+    const inset = live || layoutSizedPicture ? `${(1 - scaleY) * 50}% ${(1 - scaleX) * 50}%` : '0';
+    const transform = live || layoutSizedPicture ? 'none' : `scale(${scaleX},${scaleY})`;
+    const logoAnchor =
+      live && programme?.isFilm && !programme.adPage ? liveFilmLogoAnchors.get(programme.id) : undefined;
+    const key = [filter, logoFilter, inset, transform, logoAnchor ? programme.id : ''].join(';');
+    if (lastPictureFilter === key) return;
+    lastPictureFilter = key;
+    placeLiveFilmLogo(logoAnchor, scaleX, scaleY);
+    broadcast.style.setProperty('--tube-logo-filter', logoFilter);
+    broadcastCrop.style.inset = inset;
+    broadcastCrop.style.transform = transform;
+    if (layoutSizedPicture) broadcast.style.setProperty('--tube-video-filter', filter);
+    else broadcastCrop.style.filter = filter;
+    broadcastCover.style.transform = `scale(${pictureOverscan},${pictureOverscan})`;
+  }
+  const reflectionAxes = opticsContext
+    ? [crtWindow, crtFill].map((direction, index) => {
+        const axis = unit(direction);
+        const horizontal = unit(cross([0, 1, 0], axis));
+        const vertical = cross(axis, horizontal);
+        return {
+          axis,
+          horizontal,
+          vertical,
+          width: index === 0 ? 0.158 : 0.11,
+          height: index === 0 ? 0.49 : 0.57,
+        };
+      })
+    : [];
+  let opticsKey = '',
+    opticsPixels;
+  function paintStationGlass(camera) {
+    // Only the reflection is rasterized. The video keeps its compositor layer.
+    if (!opticsContext) return;
+    const key = [...camera.eye.map((v) => v.toFixed(3)), pictureOverscan].join(',');
+    if (opticsKey === key) return;
+    opticsKey = key;
+    const width = opticsLayer.width,
+      height = opticsLayer.height;
+    opticsPixels ??= opticsContext.createImageData(width, height);
+    if (!opticsPixels?.data) return;
+    const [w, h, cy, z] = scene.tv.screen,
+      sx = pictureOverscan,
+      sy = pictureOverscan;
+    const light = 0.85;
+    for (let j = 0; j < height; j++) {
+      for (let i = 0; i < width; i++) {
+        const u = ((2 * (i + 0.5)) / width - 1) * sx,
+          v = (1 - (2 * (j + 0.5)) / height) * sy;
+        const point = [(w * u) / 2, cy + (h * v) / 2, z - 0.092 * u * u - 0.073 * v * v];
+        const normal = unit([(0.368 * u) / w, (0.292 * v) / h, 1]);
+        const eye = unit(sub(camera.eye, point));
+        const incidence = clamp(dot(normal, eye), 0, 1);
+        const ray = sub(mul(normal, 2 * incidence), eye);
+        const [window, fill] = reflectionAxes.map((card) => {
+          const dx = dot(ray, card.horizontal) / card.width,
+            dy = dot(ray, card.vertical) / card.height;
+          return Math.max(0, dot(ray, card.axis)) * Math.exp(-1.5 * (dx * dx + dy * dy));
+        });
+        const mullion = 1 - 0.24 * Math.exp(-265 * (dot(ray, reflectionAxes[0].horizontal) - 0.012) ** 2);
+        const gloss = window * mullion * 0.34 + fill * 0.09;
+        const room = 0.017 + 0.18 * (1 - incidence) ** 5;
+        const warm = gloss / (room + gloss);
+        const offset = (j * width + i) * 4;
+        opticsPixels.data[offset] = Math.round(118 + 127 * warm);
+        opticsPixels.data[offset + 1] = Math.round(145 + 88 * warm);
+        opticsPixels.data[offset + 2] = Math.round(174 + 42 * warm);
+        opticsPixels.data[offset + 3] = Math.round(255 * light * (room + gloss));
+      }
+    }
+    opticsContext.putImageData(opticsPixels, 0, 0);
+    opticsLayer.style.transform = `scale(${sx},${sy})`;
+  }
+  return { stationPictureFilter, paintStationGlass };
+}
