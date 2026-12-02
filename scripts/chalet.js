@@ -2,11 +2,11 @@ import { bindScenePointer } from './scene/gestes-pointeur.js?v=26';
 import { bindContextRecovery } from './scene/contexte-webgl.js';
 import { createOrbitResolution } from './scene/resolution-orbite.js?v=26';
 import { createStickerWorkspace } from './calendrier/pose-autocollants.js';
-import { createTVCommands } from './television/commandes.js';
+import { createTVCommands } from './television/commandes.js?v=35';
 import { createTVSettings, tvSettingsStorageKey, twoDigits } from './television/reglages.js';
 import { createCassetteMotion } from './television/pose-cassette.js';
 import { createTapeRepair } from './television/reparation-vhs.js';
-import { createCrtImage } from './television/image-crt.js';
+import { createCrtImage } from './television/image-crt.js?v=35';
 import { createCalendarNotices } from './calendrier/courriers.js';
 import { createHangingStars } from './scene/etoiles.js';
 import { createScenePicking } from './scene/pointage.js';
@@ -39,7 +39,7 @@ import {
 } from './scene/vecteurs.js';
 import { createCrtDisplay } from './television/affichage-crt.js';
 import { createDeckDisplay } from './television/afficheur-vhs.js';
-import { createLiveBroadcast } from './television/diffusion.js';
+import { createLiveBroadcast } from './television/diffusion.js?v=35';
 import { createVhsPlayback } from './television/lecture-vhs.js';
 import { createBroadcastOptics } from './television/optique-crt.js?v=26';
 import { paintSearchField } from './television/recherche-vhs.js';
@@ -1589,7 +1589,6 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     liveTVActive,
     syncLiveTV,
     liveTVNeedsDraw,
-    replayLiveTV,
   } = liveBroadcast;
 
   function scrambledBroadcast() {
@@ -2056,7 +2055,8 @@ export function startChalet(raw, rawIndices, scene, badgePixels, recordings, onR
     return position !== null && advent.snowRanges.some(([start, end]) => position >= start && position < end);
   }
   function playAtRecordedHead(now) {
-    const position = tv.position;
+    const position = absoluteTapePosition(now, true);
+    if (position === null) return;
     for (let day = 1; day <= 24; day++) {
       const end = playlistTapePosition(day, Infinity);
       if (end === null || position >= end) continue;

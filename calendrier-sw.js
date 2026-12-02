@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'chalet-avent-';
-const cacheName = cachePrefix + 'v33';
+const cacheName = cachePrefix + 'v35';
 const entryPage = new URL('index.html', self.registration.scope).href;
 const legacyPage = new URL('calendrier-avent.html', self.registration.scope).href;
 const moonMusic = new URL('medias/audio/boite-a-musique-lune.mp3', self.registration.scope).href;

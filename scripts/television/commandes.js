@@ -63,6 +63,7 @@ export function createTVCommands({
     if (tv.transport === 'record') saveAdvent();
     leaveEpisode();
     transportState.adventIndexSearch = null;
+    transportState.indexArmed = false;
     stopStationSearch();
     discardNextChapter();
     tv.menu = '';
@@ -259,6 +260,7 @@ export function createTVCommands({
     };
   }
   function command(action, now = Date.now(), searchStep) {
+    if (action === 'play' && tv.liveChannel && !tv.tape) return;
     if (!hasMainsPower() && action !== 'mains') return;
     if (
       adventEnabled &&
@@ -465,11 +467,16 @@ export function createTVCommands({
           }
         } else {
           if (adventEnabled) {
-            const channel = liveBroadcast.liveChannelIds.includes(tv.liveChannel) ? tv.liveChannel : 1;
+            const direction = action === 'progUp' ? 1 : -1;
+            const channels = liveBroadcast.liveChannelIds;
+            const current = channels.indexOf(tv.liveChannel);
+            const start = direction > 0 ? 0 : channels.length - 1;
             const next =
               action === 'previous'
                 ? tv.lastLiveChannel
-                : ((channel + (action === 'progUp' ? 0 : 4)) % 6) + 1;
+                : !tv.liveChannel
+                  ? channels[start]
+                  : channels[(Math.max(current, 0) + direction + channels.length) % channels.length];
             tuneLiveTV(next, now);
           } else
             selectChannel(
@@ -489,7 +496,8 @@ export function createTVCommands({
           tv.mute = !tv.mute;
           indicate(tv.mute ? 'SON COUPÉ' : `VOLUME ${tv.volume}`, now, true);
         } else if (action === 'ok') {
-          if (tv.tape) indicateTransport(now, true);
+          if (tv.liveChannel) indicate(pictureSourceName(), now, true);
+          else if (tv.tape) indicateTransport(now, true);
           else
             indicate(
               vhsPlayback.hasStation() && station.shown
@@ -507,16 +515,13 @@ export function createTVCommands({
           tv.recordUntil = (tv.recordUntil > now ? tv.recordUntil : now) + 1800000;
           const minutes = Math.ceil((tv.recordUntil - now) / 60000);
           indicate('OTR ' + minutes + ' MIN', now, true);
-        } else if (tv.liveChannel && action === 'play' && !tv.tape) {
-          if (liveBroadcast.liveTVActive()) liveBroadcast.replayLiveTV();
         } else if (tv.liveChannel && !tv.tape && ['rew', 'ff', 'record', 'still', 'stop'].includes(action)) {
           // The live schedule cannot be stopped or scrubbed.
+        } else if (adventEnabled && action === 'play' && tv.tape && !advent.chapter) {
+          if (tv.transport === 'record') transport('stop', now);
+          playAtRecordedHead(now);
         } else if (adventEnabled && action === 'play' && !advent.chapter) {
-          if (transportState.adventRecordHead && tv.tape) {
-            if (tv.transport === 'record') transport('stop', now);
-            playAtRecordedHead(now);
-          } else if (!startAdventEpisode(advent.open, now) && tv.tape)
-            sayAdvent(chaletMessage('sticker-for-position'));
+          startAdventEpisode(advent.open, now);
         } else if (
           adventEnabled &&
           tv.tape &&
@@ -530,7 +535,7 @@ export function createTVCommands({
         } else if (stationRemote(action, now, searchStep)) {
           // Television transport is controlled through the embedded player.
         } else if (['rew', 'ff', 'record', 'play', 'still'].includes(action)) {
-          transport(action, now);
+          transport(action === 'play' && tv.transport === 'play' ? 'pause' : action, now);
         }
       }
     }

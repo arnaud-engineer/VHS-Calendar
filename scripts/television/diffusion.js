@@ -276,13 +276,6 @@ export function createLiveBroadcast({
     );
   }
 
-  function replayLiveTV() {
-    livePlayer.failed = false;
-    livePlayer.programme = null;
-    syncLiveTV(Date.now());
-    requestDraw();
-  }
-
   return {
     liveChannelIds,
     liveLogos,
@@ -294,6 +287,5 @@ export function createLiveBroadcast({
     liveTVActive,
     syncLiveTV,
     liveTVNeedsDraw,
-    replayLiveTV,
   };
 }

@@ -1,4 +1,4 @@
-import { geometryStride, startChalet } from './chalet.js?v=32';
+import { geometryStride, startChalet } from './chalet.js?v=35';
 
 // L’interface reste inactive jusqu’au premier rendu complet.
 function finishChaletLoading() {

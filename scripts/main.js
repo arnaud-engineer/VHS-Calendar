@@ -1,3 +1,3 @@
-import { bootChalet } from './demarrage.js?v=32';
+import { bootChalet } from './demarrage.js?v=35';
 
 bootChalet();

@@ -35,7 +35,9 @@ export function createCrtImage({
     videoKey = '';
 
   function paintCRT(now, { station, broadcast, advent, adventIndexSearch, tapeStartup }) {
-    const waitingForTapePicture = cassette.focusOnPlay && adventEnabled && advent.chapter && !station.error;
+    const showingDeck = !tv.liveChannel;
+    const waitingForTapePicture =
+      showingDeck && cassette.focusOnPlay && adventEnabled && advent.chapter && !station.error;
     let caption = (now < tv.expires && tv.message) || (waitingForTapePicture ? 'VHS  ▶' : '');
     if (
       !adventEnabled &&
@@ -46,29 +48,32 @@ export function createCrtImage({
     )
       caption = programName();
     const showTapeCounter =
-      tv.tape && (!adventEnabled || !advent.chapter) && (now < tv.transportOSDUntil || tv.osdMode === 3);
+      showingDeck && tv.tape && (!adventEnabled || !advent.chapter) && (now < tv.transportOSDUntil || tv.osdMode === 3);
     const showVideoCounter =
+      showingDeck &&
       (!tv.tape || (adventEnabled && advent.chapter)) &&
       (tv.osdMode === 3 || (adventEnabled && tv.osdMode === 2) || (tv.tape && now < tv.transportOSDUntil)) &&
       hasStation() &&
       (station.shown || station.playing);
-    const transportVisible = adventIndexSearch || showTapeCounter || showVideoCounter;
+    const indexSearch = showingDeck && adventIndexSearch;
+    const transportVisible = indexSearch || showTapeCounter || showVideoCounter;
     const counter = transportVisible
       ? tv.tape
         ? tapeCounter(now)
         : counterString(selectedMediaPosition(now))
       : '';
     const pausedChannel =
-      stationPictureSelected() && station.revision === tv.tuning && station.userPaused && !station.error;
+      showingDeck && stationPictureSelected() && station.revision === tv.tuning && station.userPaused && !station.error;
     const deckStopped =
+      showingDeck &&
       tv.tape &&
       station.revision === tv.tuning &&
       adventEnabled &&
       advent.chapter &&
       station.deckStopped &&
       station.tapeLimit !== 'rew';
-    const mode = adventIndexSearch
-      ? adventIndexSearch.direction < 0
+    const mode = indexSearch
+      ? indexSearch.direction < 0
         ? 'rew'
         : 'ff'
       : showTapeCounter
@@ -116,7 +121,7 @@ export function createCrtImage({
     const blackBackground =
       !menu &&
       !snowOnTape &&
-      Boolean(adventIndexSearch || tapeBlackAtEnd() || deckStopped || blindDeckWind());
+      Boolean(indexSearch || tapeBlackAtEnd() || deckStopped || blindDeckWind());
     const blueBackground =
       !snowOnTape &&
       !blackBackground &&
